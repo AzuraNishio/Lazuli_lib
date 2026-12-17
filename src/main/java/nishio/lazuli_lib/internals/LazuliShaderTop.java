@@ -80,6 +80,7 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
         return (T) this;
     }
 
+    @Deprecated
     public T addUniform(LazuliUniform<?> u){
         this.uniforms.put(u.name, u);
         return self();
@@ -108,6 +109,7 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
     public abstract T addDefaultUniforms();
     public abstract Uniform getUniformByNameOrDummy(String name);
 
+    @Deprecated
     public T addSampler(String s){
         this.samplers.add(s);
         return self();

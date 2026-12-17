@@ -23,6 +23,7 @@ public class LazuliBufferBuilder {
     private boolean uvSet = false;
     private int vertexCount = 0;
     private float overrideR = -1, overrideG = -1, overrideB = -1, overrideA = -1;
+    private float overrideU = -1, overrideV = -1;
 
     //===========================================[Bunch of overloaded builder methods]===========================================
     public LazuliBufferBuilder(Tessellator tessellator, VertexFormat.DrawMode drawMode, VertexFormat vertexFormat, Matrix4f matrix, Transform3D renderSpace) {
@@ -185,6 +186,37 @@ public class LazuliBufferBuilder {
 
     public LazuliBufferBuilder clearColorOverride(){
         this.overrideR = -1; this.overrideG = -1; this.overrideB = -1; this.overrideA = -1;
+        return this;
+    }
+
+    public LazuliBufferBuilder overrideUv(float u, float v){
+        this.overrideU = u; this.overrideV = v;
+        return this;
+    }
+
+    public LazuliBufferBuilder overrideU(float u){
+        this.overrideU = u;
+        return this;
+    }
+
+    public LazuliBufferBuilder overrideV(float v){
+        this.overrideV = v;
+        return this;
+    }
+
+    public LazuliBufferBuilder clearOverrideU(){
+        this.overrideU = -1;
+        return this;
+    }
+
+    public LazuliBufferBuilder clearOverrideV(){
+        this.overrideV = -1;
+        return this;
+    }
+
+
+    public LazuliBufferBuilder clearUvOverride(){
+        this.overrideU = -1; this.overrideV = -1;
         return this;
     }
 

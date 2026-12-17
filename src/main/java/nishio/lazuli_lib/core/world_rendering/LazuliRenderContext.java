@@ -15,6 +15,10 @@ public record LazuliRenderContext(Matrix4f viewProjMatrix, WorldRenderContext co
         return Tessellator.getInstance();
     }
 
+    public LazuliRenderContext getInstance(){
+        return CTX;
+    }
+
     public LazuliBufferBuilder getLazuliBB(
             VertexFormat.DrawMode drawMode
     ) {

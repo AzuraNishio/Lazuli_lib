@@ -20,6 +20,9 @@ public class LapisRenderer {
         RenderSystem.setShaderTexture(slot, texture);
     }
 
+    public static void enableBlend() {
+        RenderSystem.enableBlend();
+    }
     public static void disableBlend() {
         RenderSystem.disableBlend();
     }
