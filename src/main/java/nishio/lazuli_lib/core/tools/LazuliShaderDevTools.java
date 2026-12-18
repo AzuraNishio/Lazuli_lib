@@ -6,7 +6,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import nishio.lazuli_lib.internals.LazuliLog;
-import nishio.lazuli_lib.internals.resources.LazulIResourceGenerator;
+import nishio.lazuli_lib.internals.resources.LazuliResourceGenerator;
 import org.lwjgl.opengl.GL43;
 import org.lwjgl.opengl.GLDebugMessageCallback;
 
@@ -20,7 +20,7 @@ public class LazuliShaderDevTools {
 
                 if (MinecraftClient.getInstance().isWindowFocused() && !wasFocused) {
                     if (MinecraftClient.getInstance().world != null){
-                        LazulIResourceGenerator.reload();
+                        LazuliResourceGenerator.reload();
                     }
                 }
                 wasFocused = MinecraftClient.getInstance().isWindowFocused();

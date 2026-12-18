@@ -6,7 +6,7 @@ import nishio.lazuli_lib.core.events.LazuliRenderEvents;
 import nishio.lazuli_lib.core.framebuffers.LazuliFramebufferUtills;
 import nishio.lazuli_lib.core.registry.LazuliShaderRegistry;
 import nishio.lazuli_lib.core.miscellaneous.LazuliClock;
-import nishio.lazuli_lib.internals.resources.LazulIResourceGenerator;
+import nishio.lazuli_lib.internals.resources.LazuliResourceGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -25,10 +25,9 @@ public class Lazuli_Lib_Client implements ClientModInitializer {
 
 
 		//Calling all parts of the lib:
-		LazulIResourceGenerator.initialize();
-		LazulIResourceGenerator.gen();
+		LazuliResourceGenerator.initialize();
+		LazuliResourceGenerator.gen();
 		LazuliRenderEvents.registerLazuliRenderPhases();
-		LazuliShaderRegistry.register();
 		LazuliClock.register();
 		LazuliFramebufferUtills.register();
 

@@ -15,6 +15,10 @@ public class LapisRenderer {
     public static void setShader(Supplier<ShaderProgram> shader) {
         RenderSystem.setShader(shader);
     }
+    public static void setShader(ShaderProgram shader) {
+        RenderSystem.setShader(() -> shader);
+    }
+    public static void setShader(LazuliShader shader) {RenderSystem.setShader(shader::getProgram);}
 
     public static void setShaderTexture(int slot, Identifier texture) {
         RenderSystem.setShaderTexture(slot, texture);
@@ -67,12 +71,6 @@ public class LapisRenderer {
     public static void assertOnRenderThread() {}
 
     public static void disableDepthTest() {RenderSystem.disableDepthTest();}
-
-    public static void setShader(ShaderProgram shader) {
-        RenderSystem.setShader(() -> shader);
-    }
-
-    public static void setShader(LazuliShader shader) {RenderSystem.setShader(shader::getProgram);}
 
     public static BufferBuilder drawAndReset(BufferBuilder buffer, Tessellator tessellator) {
         BufferBuilder.BuiltBuffer builtBuffer =  buffer.end();

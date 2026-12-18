@@ -12,11 +12,10 @@ import nishio.lazuli_lib.core.framebuffers.LazuliFramebufferUtills;
 import nishio.lazuli_lib.core.miscellaneous.LazuliClock;
 import nishio.lazuli_lib.core.registry.LazuliShaderRegistry;
 import nishio.lazuli_lib.core.world_rendering.LapisRenderer;
-import nishio.lazuli_lib.internals.LazuliShaderTop;
-import nishio.lazuli_lib.internals.LazuliTrueFramebufferShader;
-import nishio.lazuli_lib.internals.Lazuli_Lib;
-import nishio.lazuli_lib.internals.LazulidefaultUniforms;
+import nishio.lazuli_lib.internals.*;
+import nishio.lazuli_lib.internals.resources.LazuliResourceGenerator;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,6 +23,7 @@ import java.util.Map;
 
 public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferShader> {
     private LazuliBlendMode blendMode;
+    private LazuliTrueFramebufferShader processor;
 
     public LazuliFramebufferShader(Identifier fragmentPath, Identifier vertexPath, LazuliBlendMode blendMode,
                                    Map<String, LazuliUniform<?>> uniforms, List<String> samplers) {
@@ -81,11 +81,25 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
 
     @Override
     public void minecraftRegister() {
-        LazuliShaderRegistry.registerPostProcessingShader(fragmentId.getPath(), fragmentId.getNamespace());
+        LazuliPostProcessingRegistry.register((client, factory) -> {
+            Framebuffer framebuffer = client.getFramebuffer();
+
+            try {
+                processor = new LazuliTrueFramebufferShader(MinecraftClient.getInstance().getResourceManager(), fragmentId);
+
+                LazuliLog.Shaders.info("Post-processing shader '{}' registered in callback.", fragmentId.getPath());
+
+            } catch (IOException e) {
+                LazuliLog.Shaders.error("Failed to load post-processing shader: {} <============================================================================================", fragmentId.getPath());
+                LazuliLog.Shaders.error("================================================[stack trace]================================================");
+                e.printStackTrace();
+                LazuliLog.Shaders.error("================================================[  closing  ]================================================");
+            }
+        });
     }
 
     public LazuliFramebufferShader register(){
-        LazuliShaderRegistry.registerShader(this);
+        LazuliResourceGenerator.registerShader(this);
         return this;
     }
 
@@ -101,7 +115,7 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
     public Identifier jsonId(){return Identifier.of("minecraft", fragmentId.getPath());}
 
     public LazuliTrueFramebufferShader getProgram() {
-        return LazuliShaderRegistry.getPostProcessor(fragmentId.getPath());
+        return processor;
     }
 
     public LazuliFramebufferShader setBlendMode(LazuliBlendMode mode){

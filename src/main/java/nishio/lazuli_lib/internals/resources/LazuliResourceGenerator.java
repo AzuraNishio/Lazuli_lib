@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 
 import static net.minecraft.datafixer.fix.BlockEntitySignTextStrictJsonFix.GSON;
 
-public class LazulIResourceGenerator {
+public class LazuliResourceGenerator {
 
     private static final List<LazuliShaderTop<?>> shaders = new ArrayList<>();
     private static final Map<String, String> files = new HashMap<>();
@@ -146,7 +146,7 @@ public class LazulIResourceGenerator {
 
         Path logoPath = path.resolve("pack.png");
 
-        try (var logoStream = LazulIResourceGenerator.class.getResourceAsStream("/assets/lazuli_lib/icon.png")) {
+        try (var logoStream = LazuliResourceGenerator.class.getResourceAsStream("/assets/lazuli_lib/icon.png")) {
             if (logoStream != null) {
                 Files.copy(logoStream, logoPath, StandardCopyOption.REPLACE_EXISTING);
             }

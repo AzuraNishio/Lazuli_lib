@@ -2,6 +2,7 @@ package nishio.lazuli_lib.core.shaders;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.Uniform;
 import net.minecraft.client.render.VertexFormat;
@@ -12,6 +13,7 @@ import nishio.lazuli_lib.core.registry.LazuliShaderRegistry;
 import nishio.lazuli_lib.core.world_rendering.LapisRenderer;
 import nishio.lazuli_lib.internals.LazuliShaderTop;
 import nishio.lazuli_lib.internals.LazulidefaultUniforms;
+import nishio.lazuli_lib.internals.resources.LazuliResourceGenerator;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,6 +22,7 @@ import java.util.Map;
 
 public class LazuliShader extends LazuliShaderTop<LazuliShader> {
     private LazuliBlendMode blendMode = LazuliBlendMode.DEFAULT;
+    private ShaderProgram program;
 
     public LazuliShader setBlendMode(LazuliBlendMode blendMode) {
         this.blendMode = blendMode;
@@ -67,11 +70,17 @@ public class LazuliShader extends LazuliShaderTop<LazuliShader> {
 
     @Override
     public void minecraftRegister() {
-        LazuliShaderRegistry.registerShader(jsonId, vertexFormat);
+        if (jsonId.getNamespace() != "sodium") {
+            CoreShaderRegistrationCallback.EVENT.register(ctx -> {
+                ctx.register(jsonId, vertexFormat, shaderProgram -> {
+                    this.program = shaderProgram;
+                });
+            });
+        }
     }
 
     public LazuliShader register(){
-        LazuliShaderRegistry.registerShader(this);
+        LazuliResourceGenerator.registerShader(this);
         return this;
     }
 
@@ -95,7 +104,7 @@ public class LazuliShader extends LazuliShaderTop<LazuliShader> {
     }
 
     public ShaderProgram getProgram() {
-        return LazuliShaderRegistry.getShaderFromName(jsonId.getPath());
+        return program;
     }
 
     public LazuliShader setSampler(String sampler, Identifier texture) {
