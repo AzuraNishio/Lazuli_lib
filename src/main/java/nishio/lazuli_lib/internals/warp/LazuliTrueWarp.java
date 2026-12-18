@@ -1,4 +1,4 @@
-package nishio.lazuli_lib.internals.datagen;
+package nishio.lazuli_lib.internals.warp;
 
 import me.jellysquid.mods.sodium.client.gl.shader.GlProgram;
 import me.jellysquid.mods.sodium.client.render.chunk.shader.ChunkShaderInterface;

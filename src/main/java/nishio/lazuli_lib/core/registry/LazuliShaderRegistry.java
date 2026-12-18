@@ -1,7 +1,6 @@
 package nishio.lazuli_lib.core.registry;
 /* Handles registration of shaders and post processors. */
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.MinecraftClient;
@@ -11,8 +10,7 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.util.Window;
 import net.minecraft.util.Identifier;
 import nishio.lazuli_lib.internals.*;
-import nishio.lazuli_lib.internals.datagen.LazuliShaderDatagenManager;
-import nishio.lazuli_lib.internals.datagen.LazuliWarpManager;
+import nishio.lazuli_lib.internals.resources.LazulIResourceGenerator;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -52,11 +50,11 @@ public class LazuliShaderRegistry {
     }
 
     public static void registerShader(LazuliShaderTop shader) {
-        LazuliShaderDatagenManager.registerShader(shader);
+        LazulIResourceGenerator.registerShader(shader);
     }
 
     public static void close(){
-        LazuliShaderDatagenManager.gen();
+        LazulIResourceGenerator.gen();
     }
 
     /**

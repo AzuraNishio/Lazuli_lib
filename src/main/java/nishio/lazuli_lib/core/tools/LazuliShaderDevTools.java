@@ -6,13 +6,9 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import nishio.lazuli_lib.internals.LazuliLog;
-import nishio.lazuli_lib.internals.datagen.LazuliShaderDatagenManager;
-import org.lwjgl.opengl.GL11;
+import nishio.lazuli_lib.internals.resources.LazulIResourceGenerator;
 import org.lwjgl.opengl.GL43;
 import org.lwjgl.opengl.GLDebugMessageCallback;
-
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class LazuliShaderDevTools {
     private static boolean wasFocused = true;
@@ -24,7 +20,7 @@ public class LazuliShaderDevTools {
 
                 if (MinecraftClient.getInstance().isWindowFocused() && !wasFocused) {
                     if (MinecraftClient.getInstance().world != null){
-                        LazuliShaderDatagenManager.reload();
+                        LazulIResourceGenerator.reload();
                     }
                 }
                 wasFocused = MinecraftClient.getInstance().isWindowFocused();

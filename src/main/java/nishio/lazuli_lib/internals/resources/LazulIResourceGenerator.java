@@ -1,17 +1,16 @@
-package nishio.lazuli_lib.internals.datagen;
+package nishio.lazuli_lib.internals.resources;
 
 import com.google.gson.JsonObject;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.data.DataGenerator;
 import net.minecraft.resource.ResourcePackManager;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import nishio.lazuli_lib.core.tools.LazuliShaderDevTools;
 import nishio.lazuli_lib.internals.LazuliLog;
 import nishio.lazuli_lib.internals.LazuliShaderTop;
 import nishio.lazuli_lib.internals.compat.LazuliSodiumResourcePackCompat;
+import nishio.lazuli_lib.internals.stuff.LazuliFiles;
+import nishio.lazuli_lib.internals.warp.LazuliWarpManager;
 import org.apache.commons.io.FileUtils;
 
 import java.io.BufferedReader;
@@ -23,72 +22,66 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
-import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.stream.Collectors;
 
 import static net.minecraft.datafixer.fix.BlockEntitySignTextStrictJsonFix.GSON;
 
-public class LazuliShaderDatagenManager {
+public class LazulIResourceGenerator {
 
     private static final List<LazuliShaderTop<?>> shaders = new ArrayList<>();
     private static final Map<String, String> files = new HashMap<>();
 
     private static void copyResourceToGenerated(Identifier id, String pathString, String extension, Path lazuliGen){
-        InputStream stream = null;
         String path = "assets/".concat(id.getNamespace()).concat(pathString).concat(id.getPath()).concat(extension);
 
-
-
+        // Get stream to the file, either from dev env file, or from game assets
+        InputStream stream = null;
         if (FabricLoader.getInstance().isDevelopmentEnvironment()){
-            Path PATH = FabricLoader.getInstance().getGameDir().getParent().resolve("src/main/resources/assets/".concat(id.getNamespace()).concat(pathString).concat(id.getPath()).concat(extension));
-            LazuliLog.Warp.info("Copying file for fast reloading: ".concat(PATH.toString()));
-            try {
-                stream = Files.newInputStream(PATH);
-            } catch (Exception e) {
-                e.printStackTrace();
-                LazuliLog.Warp.info("Could not directly load ".concat(path));
-                stream = Thread.currentThread().getContextClassLoader()
-                        .getResourceAsStream(path);
-            }
-        } else {
-            stream = Thread.currentThread().getContextClassLoader()
-                    .getResourceAsStream(path);
+            stream = LazuliFiles.getFromDevEnv(path).orElse(null);
         }
 
+        if (stream == null) {
+            stream = Thread.currentThread().getContextClassLoader().getResourceAsStream(path);
+        }
 
+        // Write the files to generated
         try (var reader = new BufferedReader(new InputStreamReader(stream))) {
             String content = reader.lines().collect(Collectors.joining("\n"));
             FileUtils.createParentDirectories(lazuliGen.resolve(path).toFile());
-            Files.writeString(lazuliGen.resolve(path), content, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+
+            LazuliFiles.writeString(lazuliGen.resolve(path), content);
 
         } catch (IOException e) {
-            LazuliLog.Warp.error("Failed to copy file %s".formatted(id.toString()));
+            LazuliLog.Shaders.error("Failed to copy file %s".formatted(id.toString()));
             e.printStackTrace();
         }
     }
 
-    public static void copyFastReloadShaders(Path lazuliGen){
-        Set<Identifier> alreadyCopiedFragment = new HashSet<>();
-        Set<Identifier> alreadyCopiedVertex = new HashSet<>();
+    public static void generateShaderFiles(Path lazuliGen){
+        Set<Identifier> alreadyMovedFragment = new HashSet<>();
+        Set<Identifier> alreadyMovedVertex = new HashSet<>();
         for (LazuliShaderTop<?> shader : shaders){
+
+            // Generate json file
+            try {
+                LazuliFiles.writeJson(shader.toJson(), lazuliGen.resolve("assets").resolve(shader.jsonId().getNamespace()).resolve("shaders").resolve(shader.jsonPath()).resolve(shader.jsonId().getPath().concat(".json")));
+            } catch (IOException ignored) { }
+
+            shader.minecraftRegister();
+
+
             if(shader.doFastReloading) {
-                if (shader.fragmentId.getNamespace() == "minecraft" || shader.fragmentId.getNamespace() == "lazuli_lib"){
-                    alreadyCopiedFragment.add(shader.fragmentId);
-                }
-
-                if (shader.vertexId.getNamespace() == "minecraft" || shader.vertexId.getNamespace() == "lazuli_lib"){
-                    alreadyCopiedVertex.add(shader.vertexId);
-                }
-
-                if (!alreadyCopiedFragment.contains(shader.fragmentId)) {
+                // Copy .fsh file
+                if (!alreadyMovedFragment.contains(shader.fragmentId) && !(shader.fragmentId.getNamespace() == "minecraft" || shader.fragmentId.getNamespace() == "lazuli_lib")) {
                     copyResourceToGenerated(shader.fragmentId, shader.basePath(), ".fsh", lazuliGen);
-                    alreadyCopiedFragment.add(shader.fragmentId);
+                    alreadyMovedFragment.add(shader.fragmentId);
                 }
 
-                if (!alreadyCopiedVertex.contains(shader.vertexId)) {
+                // Copy .vsh file
+                if (!alreadyMovedVertex.contains(shader.vertexId) && !(shader.vertexId.getNamespace() == "minecraft" || shader.vertexId.getNamespace() == "lazuli_lib")) {
                     copyResourceToGenerated(shader.vertexId, shader.basePath(), ".fsh", lazuliGen);
-                    alreadyCopiedVertex.add(shader.vertexId);
+                    alreadyMovedVertex.add(shader.vertexId);
                 }
             }
         }
@@ -124,49 +117,19 @@ public class LazuliShaderDatagenManager {
 
 
     public static void gen(){
-
-        var loader = FabricLoader.getInstance();
-
-        //Path and stuff setup
-        Path projectRoot = FabricLoader.getInstance().getGameDir();
-        Path lazuli_gen_path = projectRoot.resolve("lazuli_gen/");
+        Path lazuli_gen_path = FabricLoader.getInstance().getGameDir().resolve("lazuli_gen/");
         try {
+            // Clear and setup lazuli_gen folder
             FileUtils.deleteDirectory(lazuli_gen_path.toFile());
+            createMetadataAndLogo(lazuli_gen_path);
+
+            // Generate files
             LazuliWarpManager.generate();
-        } catch (IOException ignored) {
-
-        }
-
-        DataGenerator generator =
-                new DataGenerator(lazuli_gen_path, SharedConstants.getGameVersion(), true);
-
-        DataGenerator.Pack pack =
-                generator.createVanillaPack(true);
-
-
-        pack.addProvider((op) -> new LazuliShaderGenerator(op, shaders) {
-            @Override
-            public String getName() {
-                    return "Lazuli Shader Datagen";
-                }
-        });
-
-
-
-        try {
-            generator.run();
-            createMetadataAndLogo(lazuli_gen_path); //create metadata again if generator ran
-
-            if (LazuliShaderDevTools.doFastReload){
-                copyFastReloadShaders(lazuli_gen_path);
-            }
-
             LazuliWarpManager.WriteWarpShaders(lazuli_gen_path);
+            generateShaderFiles(lazuli_gen_path);
 
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
 
+        } catch (IOException ignored) {}
     }
 
     static private void createMetadataAndLogo(Path path) throws IOException {
@@ -183,7 +146,7 @@ public class LazuliShaderDatagenManager {
 
         Path logoPath = path.resolve("pack.png");
 
-        try (var logoStream = LazuliShaderDatagenManager.class.getResourceAsStream("/assets/lazuli_lib/icon.png")) {
+        try (var logoStream = LazulIResourceGenerator.class.getResourceAsStream("/assets/lazuli_lib/icon.png")) {
             if (logoStream != null) {
                 Files.copy(logoStream, logoPath, StandardCopyOption.REPLACE_EXISTING);
             }

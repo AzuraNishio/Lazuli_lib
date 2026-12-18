@@ -1,4 +1,4 @@
-package nishio.lazuli_lib.internals.datagen;
+package nishio.lazuli_lib.internals.warp;
 
 import nishio.lazuli_lib.internals.stuff.LazuliRegexPatterns;
 

@@ -1,4 +1,4 @@
-package nishio.lazuli_lib.internals.datagen;
+package nishio.lazuli_lib.internals.resources;
 
 import net.minecraft.resource.*;
 import net.minecraft.text.Text;

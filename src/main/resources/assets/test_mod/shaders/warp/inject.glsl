@@ -7,7 +7,7 @@ uniform vec3 epicenter;
 
 //WARP_FRAGMENT(XfragColor =)
 void waves(vec3 vertPos, vec3 epicenter){
-    color.r *= 1.0 + (0.6 * sin( 2.0 * length(epicenter - vertPos)));
+    color.r *= 1.0 + (0.9 * sin( 2.0 * length(epicenter - vertPos)));
 }//BREAK  <= inclide a break comment at the end
 
 //WARP_VERTEX(vec3 pos = Position + ChunkOffset;X)

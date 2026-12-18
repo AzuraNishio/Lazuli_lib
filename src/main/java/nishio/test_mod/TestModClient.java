@@ -24,9 +24,9 @@ public class TestModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		LOGGER.info("Really cool mod loading");
-		//TestRenderer.register();
+		TestRenderer.register();
         TestModShaders.registerShaders();
 
-		//LazuliShaderDevTools.enableFastShaderReloading();
+		LazuliShaderDevTools.enableFastShaderReloading();
     }
 }

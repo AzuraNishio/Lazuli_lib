@@ -1,4 +1,4 @@
-package nishio.lazuli_lib.internals.datagen;
+package nishio.lazuli_lib.internals.stuff;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.mojang.authlib.minecraft.client.MinecraftClient;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
+import nishio.lazuli_lib.internals.LazuliLog;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,7 +17,7 @@ import java.util.Optional;
 import static net.minecraft.datafixer.fix.BlockEntitySignTextStrictJsonFix.GSON;
 
 
-public class LazuliEasyFileAcess {
+public class LazuliFiles {
     public static InputStream getPathFromGameAssets(String path) throws IOException {
         if (path.contains("minecraft")) {
             InputStream stream = MinecraftClient.class
@@ -77,5 +78,26 @@ public class LazuliEasyFileAcess {
     public static void writeJson(JsonObject json, Path outputPath) throws IOException {
         String jsonString = GSON.toJson(json);
         writeString(outputPath, jsonString);
+    }
+
+    public static Path getDevEnvResourcePath(String path){
+        return FabricLoader.getInstance().getGameDir().getParent().resolve("src/main/resources/".concat(path));
+    }
+
+    public static Optional<InputStream> getFromDevEnv(String path){
+        Path PATH = LazuliFiles.getDevEnvResourcePath(path);
+        InputStream stream = null;
+
+        if (Files.exists(PATH)) {
+            try {
+                return Optional.of(Files.newInputStream(PATH));
+            } catch (Exception e) {
+                LazuliLog.Shaders.info("Got error while trying to load %s!".formatted(path));
+                e.printStackTrace();
+            }
+        } else {
+            LazuliLog.Shaders.info("%s does not exist!".formatted(path));
+        }
+        return Optional.empty();
     }
 }
