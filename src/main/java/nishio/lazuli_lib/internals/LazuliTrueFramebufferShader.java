@@ -99,14 +99,12 @@ public class LazuliTrueFramebufferShader implements AutoCloseable {
         float H = (float)out.textureHeight;
         RenderSystem.viewport(0, 0, (int)W, (int)H);
 
-        JsonEffectShaderProgram shaderProgram = this.program;
-
         Objects.requireNonNull(in);
 
         if (useIn) {
             in.endWrite();
-            shaderProgram.bindSampler("InputColor", in::getColorAttachment);
-            shaderProgram.bindSampler("InputDepth", in::getDepthAttachment);
+            this.program.bindSampler("InputColor", in::getColorAttachment);
+            this.program.bindSampler("InputDepth", in::getDepthAttachment);
         }
 
         this.program.getUniformByNameOrDummy("ProjMat").set(this.projectionMatrix);
