@@ -1,13 +1,10 @@
 package nishio.lazuli_lib.core.world_rendering;
 /** High level wrapper around BufferBuilder. */
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -54,6 +51,7 @@ public class LazuliBufferBuilder {
         if (!isEmpty) {
             this.isEmpty = true;
             vertexCount = 0;
+            LapisRenderer.renderCurrentBuffer();
             this.buffer = LapisRenderer.getVertexConsumer(drawMode, vertexFormat);
         }
     }
@@ -62,6 +60,7 @@ public class LazuliBufferBuilder {
         if (!isEmpty) {
             this.isEmpty = true;
             vertexCount = 0;
+            LapisRenderer.renderCurrentBuffer();
             this.buffer = null;
         }
     }

@@ -19,10 +19,7 @@ import nishio.lazuli_lib.internals.LazuliShaderTop;
 import nishio.lazuli_lib.internals.LazulidefaultUniforms;
 import nishio.lazuli_lib.internals.resources.LazuliResourceGenerator;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class LazuliShader extends LazuliShaderTop<LazuliShader> {
     private LazuliBlendMode blendMode = LazuliBlendMode.DEFAULT;
@@ -56,9 +53,14 @@ public class LazuliShader extends LazuliShaderTop<LazuliShader> {
         super(fragmentPath, fragmentPath, vertexPath, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, new ArrayList<>());
     }
 
+    public LazuliShader(Identifier fragmentPath, Identifier vertexPath, VertexFormat format) {
+        super(fragmentPath, fragmentPath, vertexPath, format, new ArrayList<>());
+    }
+
     public LazuliShader(Identifier fragmentPath) {
         super(fragmentPath, fragmentPath, Identifier.tryBuild("minecraft", "position_color_tex_lightmap"), DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, new ArrayList<>());
     }
+
 
     public LazuliShader(JsonObject shaderJson, Identifier jsonPath) {
         super(shaderJson, jsonPath);
@@ -77,16 +79,20 @@ public class LazuliShader extends LazuliShaderTop<LazuliShader> {
 
     public LazuliShader register(){
         this.program = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
-                .withLocation(this.jsonId)
+                .withLocation(this.jsonId.withPrefix(this.vertexId.getNamespace()))
                 .withBindGroupLayout(BindGroupLayouts.PROJECTION)
                 .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
 
-                .withFragmentShader(this.fragmentId)
-                .withVertexShader(this.vertexId)
-			    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+                .withFragmentShader(this.fragmentId.withPrefix("core/"))
+                .withVertexShader(this.vertexId.withPrefix("core/"))
+			    .withVertexBinding(0, vertexFormat)
                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
                 //TODO somehow connect LazuliBlend here VVVVVV
-                //.withColorTargetState(new ColorTargetState(new BlendFunction()))
+
+                .withDepthStencilState(Optional.empty())
+                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                .withCull(false)
+                
                 .build();
 
         LazuliResourceGenerator.registerShader(this);

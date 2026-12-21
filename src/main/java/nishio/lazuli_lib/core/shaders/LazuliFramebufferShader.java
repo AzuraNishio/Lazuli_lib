@@ -67,7 +67,7 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
 
     @Override
     public void reload(ResourceManager resourceManager){
-        this.getProgram().reload(resourceManager);
+        //this.getProgram().reload(resourceManager);
     }
 
     @Override

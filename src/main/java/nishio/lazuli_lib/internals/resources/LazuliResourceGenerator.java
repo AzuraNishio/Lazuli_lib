@@ -70,7 +70,7 @@ public class LazuliResourceGenerator {
 
                 // Copy .vsh file
                 if (!alreadyMovedVertex.contains(shader.vertexId) && !(shader.vertexId.getNamespace() == "minecraft" || shader.vertexId.getNamespace() == "lazuli_lib")) {
-                    copyResourceToGenerated(shader.vertexId, shader.basePath(), ".fsh", lazuliGen);
+                    copyResourceToGenerated(shader.vertexId, shader.basePath(), ".vsh", lazuliGen);
                     alreadyMovedVertex.add(shader.vertexId);
                 }
             }

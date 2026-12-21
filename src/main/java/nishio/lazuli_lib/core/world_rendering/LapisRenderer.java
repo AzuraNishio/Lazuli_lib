@@ -7,7 +7,6 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelTranslucentRenderContext;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
@@ -20,13 +19,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
 public class LapisRenderer {
     static boolean blend = false;
     static boolean cull = false;
     static Map<Integer, Identifier> textures = new HashMap<>();
-    static LazuliShader shader = null;
+    static LazuliShader currentShader = null;
     static float shaderR = 1f, shaderG = 1f, shaderB = 1f, shaderA = 1f;
     public static final StagedVertexBuffer STAGED_BUFFER_INSTANCE = new StagedVertexBuffer(() -> "Lazuli Buffer", RenderType.BIG_BUFFER_SIZE);
     private static List<BufferRenderCall> renderCalls = new ArrayList<>();
@@ -47,7 +45,7 @@ public class LapisRenderer {
     }     
     
     
-    public static void setShader(LazuliShader shader) {shader = shader;}
+    public static void setCurrentShader(LazuliShader shader) {currentShader = shader;}
 
     public static void setShaderTexture(int slot, Identifier texture) {
         textures.put(slot, texture);
@@ -98,13 +96,13 @@ public class LapisRenderer {
         return STAGED_BUFFER_INSTANCE.getVertexBuilder(currentDraw);
     }
 
-    public static void renderBuffer() {
+    public static void renderCurrentBuffer() {
         renderCalls.add(new BufferRenderCall(
                 currentDraw,
                 blend,
                 cull,
-                textures,
-                shader,
+                new HashMap<>(textures),
+                currentShader,
                 shaderR,
                 shaderG,
                 shaderB,
@@ -133,23 +131,25 @@ public class LapisRenderer {
                     .writeTransform(RenderSystem.getModelViewMatrixCopy(), new Vector4f(call.shaderR, call.shaderG, call.shaderB, call.shaderA), new Vector3f(), new Matrix4f());
 
             renderPass.pushDebugGroup(() -> "LazuliLib render call");
+            try {
+                // the pipeline is only really used here!
+                renderPass.setPipeline(RenderSystem.getCompiledPipeline(call.shader.getProgram(), renderPass.activeSubpass()));
 
-            // the pipeline is only really used here!
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(call.shader.getProgram(), renderPass.activeSubpass()));
+                RenderSystem.bindDefaultUniforms(renderPass);
+                renderPass.setUniform("DynamicTransforms", dynamicTransforms);
 
-            RenderSystem.bindDefaultUniforms(renderPass);
-            renderPass.setUniform("DynamicTransforms", dynamicTransforms);
+                // Bind texture if applicable:
+                // Sampler0 is used for texture inputs in vertices
+                // renderPass.setUniform("Sampler0", draw.textureSetup.texure0(), draw.textureSetup.sampler0());
 
-            // Bind texture if applicable:
-            // Sampler0 is used for texture inputs in vertices
-            // renderPass.setUniform("Sampler0", draw.textureSetup.texure0(), draw.textureSetup.sampler0());
+                renderPass.setVertexBuffer(0, info.vertexBuffer().slice());
+                renderPass.setIndexBuffer(info.indexBuffer(), info.indexType());
 
-            renderPass.setVertexBuffer(0, info.vertexBuffer().slice());
-            renderPass.setIndexBuffer(info.indexBuffer(), info.indexType());
-
-            // The base vertex is the starting index when we copied the data into the vertex buffer divided by vertex size
-            renderPass.drawIndexed(info.indexCount(), 1, info.firstIndex(), info.baseVertex(), 0);
-            renderPass.popDebugGroup();
+                // The base vertex is the starting index when we copied the data into the vertex buffer divided by vertex size
+                renderPass.drawIndexed(info.indexCount(), 1, info.firstIndex(), info.baseVertex(), 0);
+            } finally {
+                renderPass.popDebugGroup();
+            }
         }
 
         renderCalls.clear();
