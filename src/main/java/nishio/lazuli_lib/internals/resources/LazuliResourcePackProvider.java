@@ -1,13 +1,24 @@
+
 package nishio.lazuli_lib.internals.resources;
 
-import net.minecraft.resource.*;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackMetadataResources;
+import net.minecraft.server.packs.PackResources;
+import net.minecraft.server.packs.PackSelectionConfig;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.repository.RepositorySource;
 import nishio.lazuli_lib.internals.Lazuli_Lib_Client;
 
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
-public class LazuliResourcePackProvider implements ResourcePackProvider {
+public class LazuliResourcePackProvider implements RepositorySource {
 
     private final Path lazuliGenPath;
 
@@ -15,21 +26,48 @@ public class LazuliResourcePackProvider implements ResourcePackProvider {
         this.lazuliGenPath = lazuliGenPath;
     }
 
-    public static ResourcePackProvider create(Path path) {
+    public static RepositorySource create(Path path) {
         return new LazuliResourcePackProvider(path);
     }
 
+    private Pack.ResourcesSupplier createResourcesSupplier() {
+        return new Pack.ResourcesSupplier() {
+
+            @Override
+            public PackMetadataResources openMetadata(PackLocationInfo location) {
+                return new PathPackResources(location, lazuliGenPath);
+            }
+
+            @Override
+            public Stream<PackResources> openResources(
+                    PackLocationInfo location,
+                    Pack.Metadata metadata
+            ) {
+                return Stream.of(
+                        new PathPackResources(location, lazuliGenPath)
+                );
+            }
+        };
+    }
+
     @Override
-    public void register(Consumer<ResourcePackProfile> profileAdder) {
-        // Create and register the profile
-        ResourcePackProfile profile = ResourcePackProfile.create(
-                "lazuli_generated",  // name
-                Text.literal("Lazuli resource packs!"),  // display name
-                true,  // always enabled
-                (name) -> new DirectoryResourcePack(name, lazuliGenPath, false),  // pack factory
-                ResourceType.CLIENT_RESOURCES,  // type
-                ResourcePackProfile.InsertionPosition.TOP,  // position
-                ResourcePackSource.BUILTIN  // source
+    public void loadPacks(Consumer<Pack> profileAdder) {
+        PackLocationInfo location = new PackLocationInfo(
+                "lazuli_generated",
+                Component.literal("Lazuli resource packs!"),
+                PackSource.BUILT_IN,
+                Optional.empty()
+        );
+
+        Pack profile = Pack.readMetaAndCreate(
+                location,
+                createResourcesSupplier(),
+                PackType.CLIENT_RESOURCES,
+                new PackSelectionConfig(
+                        true,
+                        Pack.Position.TOP,
+                        true
+                )
         );
 
         if (profile != null) {

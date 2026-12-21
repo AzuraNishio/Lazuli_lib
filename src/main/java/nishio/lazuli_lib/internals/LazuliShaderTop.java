@@ -3,45 +3,40 @@ package nishio.lazuli_lib.internals;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.minecraft.client.gl.Uniform;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import nishio.lazuli_lib.core.miscellaneous.LazuliClock;
 import nishio.lazuli_lib.core.registry.LazuliShaderRegistry;
-import nishio.lazuli_lib.core.shaders.LazuliUniform;
 import nishio.lazuli_lib.core.world_rendering.LazuliVertex;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
     public Identifier vertexId;
     public Identifier fragmentId;
     public Boolean doFastReloading = true;
     protected final Identifier jsonId;
-    protected final Map<String, LazuliUniform<?>> uniforms;
     protected final VertexFormat vertexFormat;
     protected final List<String> samplers;
     protected boolean hasTimeUniform = false;
     protected boolean hasTicksUniform = false;
 
     protected LazuliShaderTop(String namespace, String jsonPath, String fragmentPath, String vertexPath,
-                              VertexFormat vertexFormat, Map<String, LazuliUniform<?>> uniforms, List<String> samplers) {
-        this.uniforms = uniforms;
-        this.vertexId = Identifier.of(namespace, vertexPath);
-        this.fragmentId = Identifier.of(namespace, fragmentPath);
-        this.jsonId = Identifier.of(namespace, jsonPath);
+                              VertexFormat vertexFormat, List<String> samplers) {
+        this.vertexId = Identifier.tryBuild(namespace, vertexPath);
+        this.fragmentId = Identifier.tryBuild(namespace, fragmentPath);
+        this.jsonId = Identifier.tryBuild(namespace, jsonPath);
         this.vertexFormat = vertexFormat;
         this.samplers = samplers;
     }
 
     protected LazuliShaderTop(Identifier jsonPath, Identifier fragmentPath, Identifier vertexPath,
-                              VertexFormat vertexFormat, Map<String, LazuliUniform<?>> uniforms, List<String> samplers) {
-        this.uniforms = uniforms;
+                              VertexFormat vertexFormat, List<String> samplers) {
         this.vertexId = vertexPath;
         this.fragmentId = fragmentPath;
         this.jsonId = jsonPath;
@@ -53,9 +48,8 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
         this.vertexId = Identifier.tryParse(shaderJson.get("vertex").getAsString());
         this.fragmentId = Identifier.tryParse(shaderJson.get("fragment").getAsString());
         this.jsonId = jsonPath;
-        this.vertexFormat = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
+        this.vertexFormat = DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
         this.samplers = new ArrayList<>();
-        this.uniforms = new HashMap<>();
         for (JsonElement samplerElement :shaderJson.get("samplers").getAsJsonArray().asList()){
             this.samplers.add(samplerElement.getAsJsonObject().get("name").getAsString());
         }
@@ -70,8 +64,7 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
             for (int i = 0; i < valueList.size(); i++) {
                 values[i] = valueList.get(i).getAsFloat();
             }
-            LazuliUniform<?> uniform = new LazuliUniform<>(name, type, count, values);
-            this.uniforms.put(name, uniform);
+            //TODO something something
         }
     }
 
@@ -80,34 +73,11 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
         return (T) this;
     }
 
-    @Deprecated
-    public T addUniform(LazuliUniform<?> u){
-        this.uniforms.put(u.name, u);
-        return self();
-    }
-
-    /** Add a "Time" uniform in seconds*/
-    public T addGlobalTimeUniform(){
-        if (!hasTimeUniform){
-            hasTimeUniform = true;
-            this.uniforms.put("Time", new LazuliUniform<>("Time", 0f));
-        }
-        return self();
-    }
-
-    /** Add a "Tick" uniform in ticks*/
-    public T addGlobalTickUniform(){
-        if (!hasTicksUniform){
-            hasTicksUniform = true;
-            this.uniforms.put("Tick", new LazuliUniform<>("Tick", 0f));
-        }
-        return self();
-    }
 
     public abstract T updateAutomaticUniforms();
 
     public abstract T addDefaultUniforms();
-    public abstract Uniform getUniformByNameOrDummy(String name);
+    //public abstract AbstractUniform getUniformByNameOrDummy(String name);
 
     @Deprecated
     public T addSampler(String s){
@@ -126,12 +96,10 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
     public abstract String basePath();
 
     public List<String> getVertexAttributesNames() {
-        return vertexFormat.getAttributeNames();
+        //TODO make this here actually work with "this.vertexFormat.getElements()"
+        return new ArrayList<>();
     }
 
-    public LazuliUniform<?> getUniform(String name) {
-        return uniforms.get(name);
-    }
 
     public void reload(ResourceManager resourceManager) { }
 
@@ -161,9 +129,7 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
 
         // Adding Uniforms
         JsonArray uniformJson = new JsonArray();
-        for (LazuliUniform<?> uniform : this.uniforms.values()) {
-            uniformJson.add(uniform.toJsonObject());
-        }
+
         shaderJson.add("uniforms", uniformJson);
 
         return shaderJson;

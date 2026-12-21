@@ -1,8 +1,7 @@
 package nishio.lazuli_lib.core.miscellaneous;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;   // ← new import
-
+import net.minecraft.client.Minecraft;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -39,7 +38,9 @@ public class LazuliClock {
      * Partial ticks supplied by the renderer (value in [0, 1) inside a frame).
      */
     private static float tickDelta() {
-        return MinecraftClient.getInstance().getTickDelta();
+        return Minecraft.getInstance()
+                .getDeltaTracker()
+                .getGameTimeDeltaPartialTick(false);
     }
 
     /**

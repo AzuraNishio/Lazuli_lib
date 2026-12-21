@@ -1,110 +1,121 @@
-package nishio.lazuli_lib.core.events;
-/** Main entry for hooking render callbacks. */
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.FogShape;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.util.math.MatrixStack;
+package nishio.lazuli_lib.core.events;
+
+import net.fabricmc.fabric.api.client.rendering.v1.level.*;
+
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+
 import nishio.lazuli_lib.core.world_rendering.LapisRenderer;
 import nishio.lazuli_lib.core.world_rendering.LazuliRenderContext;
-import org.joml.Matrix4d;
+import nishio.lazuli_lib.internals.LazuliRenderEvents.LazuliPostCallback;
+import nishio.lazuli_lib.internals.LazuliRenderEvents.LazuliRenderCallback;
+
 import org.joml.Matrix4f;
 
-import java.awt.image.renderable.RenderContext;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class LazuliRenderEvents {
 
-    private static Camera camera;
-    private static Matrix4f customViewProj;
-    private static final List<nishio.lazuli_lib.internals.LazuliRenderEvents.LazuliRenderCallback> RENDER_CALLBACKS = new CopyOnWriteArrayList<>();
-    private static final List<nishio.lazuli_lib.internals.LazuliRenderEvents.LazuliPostCallback> POST_CALLBACKS = new CopyOnWriteArrayList<>();
-    public static final AtomicReference<Float> time = new AtomicReference<>(0f);
-    private static boolean wasZooming = false;
-    private static Matrix4f matrix4f;
-    public static WorldRenderContext context;
-    private static boolean first = true;
+    private static final List<LazuliRenderCallback> RENDER_CALLBACKS =
+            new CopyOnWriteArrayList<>();
 
+    private static final List<LazuliPostCallback> POST_CALLBACKS =
+            new CopyOnWriteArrayList<>();
+
+    public static final AtomicReference<Float> time =
+            new AtomicReference<>(0f);
+
+    private static Camera camera;
+    private static float tickDelta;
+
+    // Captured frame data.
+    private static Matrix4f viewMatrix = new Matrix4f();
+    private static boolean frameReady = false;
 
     public static void registerLazuliRenderPhases() {
-        WorldRenderEvents.AFTER_SETUP.register(context -> {
-            LazuliRenderEvents.context = context;
-            first = true;
-        });
 
-        WorldRenderEvents.LAST.register(context -> {
-            for (nishio.lazuli_lib.internals.LazuliRenderEvents.LazuliPostCallback callback : POST_CALLBACKS) {
-                callback.post(context, customViewProj, context.tickDelta());
-            }
-        });
+        LevelExtractionEvents.END_EXTRACTION.register(
+                LazuliRenderEvents::extract
+        );
+
+        LevelRenderEvents.BEFORE_RENDER_PASS.register(
+                LazuliRenderEvents::render
+        );
+
+        LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(
+                LapisRenderer::runRenderCalls
+        );
+
+        LevelRenderEvents.END_MAIN.register(
+                LazuliRenderEvents::postRender
+        );
+
+        LevelRenderEvents.AFTER_RENDER_PASS.register(_ -> LapisRenderer.STAGED_BUFFER_INSTANCE.endFrame());
+
     }
 
-    public static void run(){
-        if ( !first ) { return; }
-        first = false;
+    private static void extract(LevelExtractionContext context) {
         camera = context.camera();
-        matrix4f = context.matrixStack().peek().getPositionMatrix();
-        if (camera == null || matrix4f == null) return;
 
-        float tickDelta = context.tickDelta();
+        DeltaTracker deltaTracker = context.deltaTracker();
+        tickDelta = deltaTracker.getGameTimeDeltaPartialTick(false);
 
-        Tessellator tessellator = Tessellator.getInstance();
-        time.updateAndGet(v -> v + tickDelta);
+        time.updateAndGet(v -> v + deltaTracker.getGameTimeDeltaTicks());
 
-        //Matrix transformations! Yayyyyyyyyyyyyyyyyyyyyyy
-        MatrixStack ms = new MatrixStack();
-        ms.multiplyPositionMatrix(matrix4f);
-        ms.push();
-        ms.multiply(camera.getRotation());
-        Matrix4f viewProj = ms.peek().getPositionMatrix();
+        viewMatrix = new Matrix4f()
+                .rotate(camera.rotation())
+                .invert();
 
-        //Setup user friendly render state
-        LapisRenderer.disableCull();
-        LapisRenderer.enableDepthTest();
-        LapisRenderer.setShaderColor(1f,1f,1f,1f);
+        frameReady = camera != null;
+    }
 
-        LazuliRenderContext.CTX = new LazuliRenderContext(viewProj, context, tickDelta);
-
-        //run registered render phases
-        for (nishio.lazuli_lib.internals.LazuliRenderEvents.LazuliRenderCallback callback : RENDER_CALLBACKS) {
-            callback.render(new LazuliRenderContext(viewProj, context, tickDelta));
+    private static void render(LevelTerrainRenderContext context) {
+        if (!frameReady) {
+            return;
         }
 
-        // 6) Restore vanilla render state
-        LapisRenderer.disableBlend();
-        LapisRenderer.setShaderColor(1f, 1f, 1f, 1f);
-        LapisRenderer.depthMask(true);
-        LapisRenderer.setShaderFogShape(FogShape.CYLINDER);
-        LapisRenderer.setShaderFogColor(0f, 0f, 0f);
-        LapisRenderer.setShader(GameRenderer::getPositionColorProgram);
-        LapisRenderer.enableDepthTest();
+        frameReady = false;
 
+        // Set render state to a friendly one
+//        LapisRenderer.disableCull();
+//        LapisRenderer.enableDepthTest();
+//        LapisRenderer.setShaderColor(1f, 1f, 1f, 1f);
 
+        LazuliRenderContext renderContext =
+                new LazuliRenderContext(
+                        new Matrix4f(viewMatrix),
+                        context,
+                        tickDelta
+                );
+
+        LazuliRenderContext.CTX = renderContext;
+
+        for (LazuliRenderCallback callback : RENDER_CALLBACKS) {
+            LapisRenderer.setShaderColor(1f, 1f, 1f, 1f);
+            LapisRenderer.disableCull();
+            LapisRenderer.enableBlend();
+            callback.render(renderContext);
+        }
+
+        // This uploads everthing taht was rendererd at once
+        LapisRenderer.STAGED_BUFFER_INSTANCE.upload();
     }
 
+    private static void postRender(LevelRenderPassRenderContext context) {
+        for (LazuliPostCallback callback : POST_CALLBACKS) {
+            //TODO figure post processing later
+            //callback.post(null, new Matrix4f(viewMatrix), tickDelta);
+        }
+    }
 
-    /** Register a custom geometry rendering callback */
-    public static void registerRenderCallback(nishio.lazuli_lib.internals.LazuliRenderEvents.LazuliRenderCallback callback) {
+    public static void registerRenderCallback(LazuliRenderCallback callback) {
         RENDER_CALLBACKS.add(callback);
     }
 
-    /** Register a custom post rendering callback (your planets, rings, etc.). */
-    public static void registerPostCallback(nishio.lazuli_lib.internals.LazuliRenderEvents.LazuliPostCallback callback) {
+    public static void registerPostCallback(LazuliPostCallback callback) {
         POST_CALLBACKS.add(callback);
     }
-
-    private static Matrix4f convertMatrix4dToMatrix4f(Matrix4d d) {
-        return new Matrix4f(
-                (float)d.m00(), (float)d.m01(), (float)d.m02(), (float)d.m03(),
-                (float)d.m10(), (float)d.m11(), (float)d.m12(), (float)d.m13(),
-                (float)d.m20(), (float)d.m21(), (float)d.m22(), (float)d.m23(),
-                (float)d.m30(), (float)d.m31(), (float)d.m32(), (float)d.m33()
-        );
-    }
-
 }

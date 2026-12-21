@@ -1,74 +1,71 @@
 package nishio.lazuli_lib.core.framebuffers;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.renderer.v1.material.BlendMode;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import nishio.lazuli_lib.core.registry.LazuliShaderRegistry;
 import nishio.lazuli_lib.core.shaders.LazuliBlendMode;
 import nishio.lazuli_lib.core.shaders.LazuliFramebufferShader;
 import nishio.lazuli_lib.core.shaders.LazuliShader;
-import nishio.lazuli_lib.core.shaders.LazuliUniform;
 import nishio.lazuli_lib.internals.Lazuli_Lib;
 import org.joml.Vector4f;
 
 public class LazuliFramebufferUtills {
-    private static Framebuffer swap;
-    private static Framebuffer swap2;
+    private static RenderTarget swap;
+    private static RenderTarget swap2;
     private static int resX;
     private static int resY;
     public static LazuliFramebufferShader copy;
 
-    public static Framebuffer getSwapBuffer(){
+    public static RenderTarget getSwapBuffer(){
         if (swap == null){
-            MinecraftClient cli = MinecraftClient.getInstance();
-            swap = new SimpleFramebuffer(cli.getFramebuffer().viewportWidth, cli.getFramebuffer().viewportHeight, true, true);
+            Minecraft cli = Minecraft.getInstance();
+            //swap = new TextureTarget(cli.getMainRenderTarget().viewWidth, cli.getMainRenderTarget().viewHeight, true, true);
         }
         return swap;
     }
 
-    public static Framebuffer getSwapBuffer2(){
+    public static RenderTarget getSwapBuffer2(){
         if (swap2 == null){
-            MinecraftClient cli = MinecraftClient.getInstance();
-            swap2 = new SimpleFramebuffer(cli.getFramebuffer().viewportWidth, cli.getFramebuffer().viewportHeight, true, true);
+            Minecraft cli = Minecraft.getInstance();
+            //swap2 = new TextureTarget(cli.getMainRenderTarget().viewWidth, cli.getMainRenderTarget().viewHeight, true, true);
         }
         return swap2;
     }
 
-    public static Framebuffer copyToSwap(Framebuffer in){
-        getSwapBuffer().clear(false);
-        getSwapBuffer().beginWrite(false);
-        in.beginRead();
+    public static RenderTarget copyToSwap(RenderTarget in){
+//        getSwapBuffer().clear(false);
+//        getSwapBuffer().bindWrite(false);
+//        in.bindRead();
         copy.renderToFramebuffer(0, in, getSwapBuffer());
         return getSwapBuffer();
     }
 
-    public static Framebuffer copyToSwap2(Framebuffer in){
-        getSwapBuffer().clear(false);
-        getSwapBuffer2().beginWrite(false);
-        in.beginRead();
+    public static RenderTarget copyToSwap2(RenderTarget in){
+//        getSwapBuffer().clear(false);
+//        getSwapBuffer2().bindWrite(false);
+//        in.bindRead();
         copy.renderToFramebuffer(0, in, getSwapBuffer2());
         return getSwapBuffer2();
     }
 
-    public static Framebuffer copyFromSwap(Framebuffer out){
-        out.beginWrite(false);
+    public static RenderTarget copyFromSwap(RenderTarget out){
+//        out.bindWrite(false);
         copy.renderToFramebuffer(0, getSwapBuffer(), out);
         return getSwapBuffer();
     }
 
-    public static Framebuffer copyFromSwap(Framebuffer out, boolean viewport){
-        out.beginWrite(viewport);
+    public static RenderTarget copyFromSwap(RenderTarget out, boolean viewport){
+//        out.bindWrite(viewport);
         copy.renderToFramebuffer(0, getSwapBuffer(), out);
         return getSwapBuffer();
     }
 
     public static void register() {
         copy = new LazuliFramebufferShader(
-                Identifier.of(Lazuli_Lib.MOD_ID, "raw_copy")
+                Identifier.tryBuild(Lazuli_Lib.MOD_ID, "raw_copy")
         ).addDefaultUniforms().register();
 
         copy.doFastReloading = false;
@@ -77,19 +74,19 @@ public class LazuliFramebufferUtills {
 
         ClientTickEvents.START_CLIENT_TICK.register((t) ->{
 
-            Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
-
-            if (resX != main.viewportWidth || resY != main.viewportHeight) {
-                resX = main.viewportWidth;
-                resY = main.viewportHeight;
-                if (swap != null){
-                    swap.resize(resX, resY, false);
-                }
-
-                if (swap2 != null){
-                    swap2.resize(resX, resY, false);
-                }
-            }
+//            RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+//
+//            if (resX != main.viewWidth || resY != main.viewHeight) {
+//                resX = main.viewWidth;
+//                resY = main.viewHeight;
+//                if (swap != null){
+//                    swap.resize(resX, resY, false);
+//                }
+//
+//                if (swap2 != null){
+//                    swap2.resize(resX, resY, false);
+//                }
+//            }
         });
     }
 }

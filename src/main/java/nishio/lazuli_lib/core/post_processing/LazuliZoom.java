@@ -1,8 +1,8 @@
 package nishio.lazuli_lib.core.post_processing;
 /** Utility for toggling zoom mechanics. */
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.SimpleOption;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.OptionInstance;
 
 public class LazuliZoom {
     /** Current zoom multiplier (e.g. 0.25 for 4× zoom) */
@@ -20,16 +20,16 @@ public class LazuliZoom {
      * On exit: restores original sensitivity.
      */
     public static void toggleZoom() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        SimpleOption<Double> sensOpt = client.options.getMouseSensitivity();
+        Minecraft client = Minecraft.getInstance();
+        OptionInstance<Double> sensOpt = client.options.sensitivity();
 
         if (!zooming) {
             // Entering zoom
-            oldSensitivity = sensOpt.getValue();
-            sensOpt.setValue(oldSensitivity / (zoomFactor*2));
+            oldSensitivity = sensOpt.get();
+            sensOpt.set(oldSensitivity / (zoomFactor*2));
         } else {
             // Exiting zoom
-            sensOpt.setValue(oldSensitivity);
+            sensOpt.set(oldSensitivity);
         }
 
         zooming = !zooming;

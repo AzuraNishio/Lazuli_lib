@@ -1,12 +1,13 @@
 package nishio.lazuli_lib.internals;
 /** Registers callbacks for world rendering. */
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderPassRenderContext;
 import nishio.lazuli_lib.core.world_rendering.LazuliRenderContext;
 import org.joml.Matrix4f;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+
 
 public class LazuliRenderEvents {
     private static final List<LazuliRenderCallback> CALLBACKS = new CopyOnWriteArrayList<>();
@@ -22,7 +23,7 @@ public class LazuliRenderEvents {
 
     @FunctionalInterface
     public interface LazuliPostCallback {
-        void post(WorldRenderContext context, Matrix4f viewProjectionMatrix, float tickDelta);
+        void post(LevelRenderPassRenderContext context, Matrix4f viewProjectionMatrix, float tickDelta);
     }
 
 

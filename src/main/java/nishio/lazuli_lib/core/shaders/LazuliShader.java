@@ -2,15 +2,19 @@ package nishio.lazuli_lib.core.shaders;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.Uniform;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import nishio.lazuli_lib.core.miscellaneous.LazuliClock;
 import nishio.lazuli_lib.core.registry.LazuliShaderRegistry;
 import nishio.lazuli_lib.core.world_rendering.LapisRenderer;
+import nishio.lazuli_lib.internals.AbstractUniformTemp;
 import nishio.lazuli_lib.internals.LazuliShaderTop;
 import nishio.lazuli_lib.internals.LazulidefaultUniforms;
 import nishio.lazuli_lib.internals.resources.LazuliResourceGenerator;
@@ -22,7 +26,7 @@ import java.util.Map;
 
 public class LazuliShader extends LazuliShaderTop<LazuliShader> {
     private LazuliBlendMode blendMode = LazuliBlendMode.DEFAULT;
-    private ShaderProgram program;
+    private RenderPipeline program;
 
     public LazuliShader setBlendMode(LazuliBlendMode blendMode) {
         this.blendMode = blendMode;
@@ -30,30 +34,30 @@ public class LazuliShader extends LazuliShaderTop<LazuliShader> {
     }
 
     public LazuliShader(String namespace, String jsonPath, String fragmentPath, String vertexPath,
-                        VertexFormat vertexFormat, Map<String, LazuliUniform<?>> uniforms, List<String> samplers) {
-        super(namespace, jsonPath, fragmentPath, vertexPath, vertexFormat, uniforms, samplers);
+                        VertexFormat vertexFormat, List<String> samplers) {
+        super(namespace, jsonPath, fragmentPath, vertexPath, vertexFormat, samplers);
     }
 
     public LazuliShader(Identifier jsonPath, Identifier fragmentPath, Identifier vertexPath,
-                        VertexFormat vertexFormat, Map<String, LazuliUniform<?>> uniforms, List<String> samplers) {
-        super(jsonPath, fragmentPath, vertexPath, vertexFormat, uniforms, samplers);
+                        VertexFormat vertexFormat, List<String> samplers) {
+        super(jsonPath, fragmentPath, vertexPath, vertexFormat, samplers);
     }
 
     public LazuliShader(Identifier jsonPath, Identifier fragmentPath, Identifier vertexPath,
                         VertexFormat vertexFormat) {
-        super(jsonPath, fragmentPath, vertexPath, vertexFormat, new HashMap<>(), new ArrayList<>());
+        super(jsonPath, fragmentPath, vertexPath, vertexFormat, new ArrayList<>());
     }
 
     public LazuliShader(Identifier jsonPath, Identifier fragmentPath, Identifier vertexPath) {
-        super(jsonPath, fragmentPath, vertexPath, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, new HashMap<>(), new ArrayList<>());
+        super(jsonPath, fragmentPath, vertexPath, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, new ArrayList<>());
     }
 
     public LazuliShader(Identifier fragmentPath, Identifier vertexPath) {
-        super(fragmentPath, fragmentPath, vertexPath, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, new HashMap<>(), new ArrayList<>());
+        super(fragmentPath, fragmentPath, vertexPath, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, new ArrayList<>());
     }
 
     public LazuliShader(Identifier fragmentPath) {
-        super(fragmentPath, fragmentPath, Identifier.of("minecraft", "position_color_tex_lightmap"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, new HashMap<>(), new ArrayList<>());
+        super(fragmentPath, fragmentPath, Identifier.tryBuild("minecraft", "position_color_tex_lightmap"), DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, new ArrayList<>());
     }
 
     public LazuliShader(JsonObject shaderJson, Identifier jsonPath) {
@@ -62,24 +66,29 @@ public class LazuliShader extends LazuliShaderTop<LazuliShader> {
 
     @Override
     public LazuliShader addDefaultUniforms() {
-        for(LazuliUniform<?> u : LazulidefaultUniforms.defaultUniforms){
-            uniforms.put(u.name, u);
-        }
+
         return this;
     }
 
     @Override
     public void minecraftRegister() {
-        if (jsonId.getNamespace() != "sodium") {
-            CoreShaderRegistrationCallback.EVENT.register(ctx -> {
-                ctx.register(jsonId, vertexFormat, shaderProgram -> {
-                    this.program = shaderProgram;
-                });
-            });
-        }
+
     }
 
     public LazuliShader register(){
+        this.program = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                .withLocation(this.jsonId)
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+
+                .withFragmentShader(this.fragmentId)
+                .withVertexShader(this.vertexId)
+			    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                //TODO somehow connect LazuliBlend here VVVVVV
+                //.withColorTargetState(new ColorTargetState(new BlendFunction()))
+                .build();
+
         LazuliResourceGenerator.registerShader(this);
         return this;
     }
@@ -103,23 +112,12 @@ public class LazuliShader extends LazuliShaderTop<LazuliShader> {
         return "/shaders/core/";
     }
 
-    public ShaderProgram getProgram() {
+    public RenderPipeline getProgram() {
         return program;
     }
 
-    public LazuliShader setSampler(String sampler, Identifier texture) {
-        LapisRenderer.setShaderTexture(samplers.indexOf(sampler), texture);
-        return this;
-    }
-
-    public LazuliShader setUniform(String name, Object value) {
-        uniforms.get(name).setShaderUniformGeneric(this.getProgram(), value);
-        return this;
-    }
-
-    @Override
-    public Uniform getUniformByNameOrDummy(String name){
-        return getProgram().getUniformOrDefault(name);
+    public AbstractUniformTemp getUniformByNameOrDummy(String name){
+        return AbstractUniformTemp.getFromProgram(this.getProgram(), name);
     }
 
     @Override

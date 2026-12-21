@@ -1,43 +1,43 @@
 package nishio.lazuli_lib.core.world_rendering;
 /** Simple position and rotation transform. */
 
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public class Transform3D {
-    public Vec3d position;
+    public Vec3 position;
     public Quaternionf rotation;
 
     public static final Transform3D ZERO = new Transform3D(
-            Vec3d.ZERO, new Quaternionf()
+            Vec3.ZERO, new Quaternionf()
     );
 
-    public static Transform3D fromPosition(Vec3d pos) {
+    public static Transform3D fromPosition(Vec3 pos) {
         return new Transform3D(pos, new Quaternionf());
     }
 
     public static Transform3D fromRotation(Quaternionf rot) {
-        return new Transform3D(Vec3d.ZERO, new Quaternionf(rot));
+        return new Transform3D(Vec3.ZERO, new Quaternionf(rot));
     }
 
-    public Transform3D(Vec3d position, Quaternionf rotation) {
+    public Transform3D(Vec3 position, Quaternionf rotation) {
         this.position = position;
         this.rotation = rotation;
     }
 
-    public Transform3D(Vec3d position) {
+    public Transform3D(Vec3 position) {
         this.position = position;
         this.rotation = new Quaternionf();
     }
 
     public Transform3D(Quaternionf rotation) {
-        this.position = Vec3d.ZERO;
+        this.position = Vec3.ZERO;
         this.rotation = rotation;
     }
 
     public Transform3D() {
-        this.position = Vec3d.ZERO;
+        this.position = Vec3.ZERO;
         this.rotation = new Quaternionf(); // Identity
     }
 
@@ -62,7 +62,7 @@ public class Transform3D {
         return this;
     }
 
-    public Transform3D rotateAround(Vec3d axis, float degrees) {
+    public Transform3D rotateAround(Vec3 axis, float degrees) {
         Vector3f axisVec = new Vector3f((float) axis.x, (float) axis.y, (float) axis.z).normalize();
         rotation.rotateAxis((float) Math.toRadians(degrees), axisVec.x, axisVec.y, axisVec.z);
         return this;
@@ -73,7 +73,7 @@ public class Transform3D {
         return this;
     }
 
-    public Transform3D translate(Vec3d t) {
+    public Transform3D translate(Vec3 t) {
         this.position = this.position.add(t);
         return this;
     }
@@ -83,13 +83,13 @@ public class Transform3D {
         Vector3f offset = new Vector3f((float) other.position.x, (float) other.position.y, (float) other.position.z);
         offset.rotate(this.rotation);
 
-        Vec3d newPos = this.position.add(offset.x, offset.y, offset.z);
+        Vec3 newPos = this.position.add(offset.x, offset.y, offset.z);
         Quaternionf newRot = new Quaternionf(this.rotation).mul(other.rotation);
 
         return new Transform3D(newPos, newRot);
     }
 
-    public Vec3d transformPoint(Vec3d point) {
+    public Vec3 transformPoint(Vec3 point) {
         Vector3f p = new Vector3f((float) point.x, (float) point.y, (float) point.z);
         p.rotate(rotation);
         return position.add(p.x, p.y, p.z);

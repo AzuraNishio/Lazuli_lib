@@ -1,18 +1,17 @@
 package nishio.lazuli_lib.internals.stuff;
 
-import net.minecraft.client.gl.Uniform;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
+import nishio.lazuli_lib.internals.AbstractUniformTemp;
 import nishio.lazuli_lib.internals.LazuliLog;
 import org.joml.*;
-
 import java.awt.*;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 public enum LazuliUniformType {
 
     INVALID(Object.class, "invalid", 0) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             LazuliLog.Shaders.warn("Invalid uniform type!");
         }
 
@@ -24,7 +23,7 @@ public enum LazuliUniformType {
 
     FLOAT_ARRAY(float[].class, "float", -1) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             u.set((float[]) v);
         }
 
@@ -36,7 +35,7 @@ public enum LazuliUniformType {
 
     INT_ARRAY(int[].class, "int[]", -1) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             int[] src = (int[]) v;
             float[] dst = new float[src.length];
             for (int i = 0; i < src.length; i++) {
@@ -56,10 +55,10 @@ public enum LazuliUniformType {
         }
     },
 
-    VEC3D_ARRAY(Vec3d[].class, "float[]", -1) {
+    VEC3D_ARRAY(Vec3[].class, "float[]", -1) {
         @Override
-        public void apply(Uniform u, Object v) {
-            Vec3d[] arr = (Vec3d[]) v;
+        public void apply(AbstractUniformTemp u, Object v) {
+            Vec3[] arr = (Vec3[]) v;
             float[] f = new float[arr.length * 3];
 
             for (int i = 0; i < arr.length; i++) {
@@ -74,7 +73,7 @@ public enum LazuliUniformType {
 
         @Override
         public float[] toFloatArray(Object v) {
-            Vec3d[] arr = (Vec3d[]) v;
+            Vec3[] arr = (Vec3[]) v;
             float[] f = new float[arr.length * 3];
 
             for (int i = 0; i < arr.length; i++) {
@@ -91,7 +90,7 @@ public enum LazuliUniformType {
 
     FLOAT(Float.class, "float", 1) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             u.set((Float) v);
         }
 
@@ -103,7 +102,7 @@ public enum LazuliUniformType {
 
     INT(Integer.class, "int", 1) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             u.set((Integer) v);
         }
 
@@ -115,7 +114,7 @@ public enum LazuliUniformType {
 
     BOOL(Boolean.class, "bool", 1) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             u.set((Boolean) v ? 1 : 0);
         }
 
@@ -125,23 +124,23 @@ public enum LazuliUniformType {
         }
     },
 
-    VEC2F(Vec2f.class, "float", 2) {
+    VEC2F(Vec2.class, "float", 2) {
         @Override
-        public void apply(Uniform u, Object v) {
-            Vec2f t = (Vec2f) v;
+        public void apply(AbstractUniformTemp u, Object v) {
+            Vec2 t = (Vec2) v;
             u.set(t.x, t.y);
         }
 
         @Override
         public float[] toFloatArray(Object v) {
-            Vec2f t = (Vec2f) v;
+            Vec2 t = (Vec2) v;
             return new float[]{ t.x, t.y };
         }
     },
 
     VEC2FJ(Vector2f.class, "float", 2) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             Vector2f t = (Vector2f) v;
             u.set(t.x, t.y);
         }
@@ -155,9 +154,9 @@ public enum LazuliUniformType {
 
     VEC4FJ(Vector4f.class, "float", 4) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             Vector4f t = (Vector4f) v;
-            u.set(t.x, t.y, t.z, t.w);
+            u.setMat2x2(t.x, t.y, t.z, t.w);
         }
 
         @Override
@@ -167,25 +166,25 @@ public enum LazuliUniformType {
         }
     },
 
-    VEC3D(Vec3d.class, "float", 3) {
+    VEC3D(Vec3.class, "float", 3) {
         @Override
-        public void apply(Uniform u, Object v) {
-            Vec3d t = (Vec3d) v;
-            u.set((float) t.getX(), (float) t.getY(), (float) t.getZ());
+        public void apply(AbstractUniformTemp u, Object v) {
+            Vec3 t = (Vec3) v;
+            u.set((float) t.x(), (float) t.y(), (float) t.z());
         }
 
         @Override
         public float[] toFloatArray(Object v) {
-            Vec3d t = (Vec3d) v;
+            Vec3 t = (Vec3) v;
             return new float[]{ (float) t.x, (float) t.y, (float) t.z };
         }
     },
 
     COLOR(Color.class, "float", 4) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             Color c = (Color) v;
-            u.set(
+            u.setMat2x2(
                     c.getRed() / 255f,
                     c.getGreen() / 255f,
                     c.getBlue() / 255f,
@@ -207,7 +206,7 @@ public enum LazuliUniformType {
 
     MAT2F(Matrix2f.class, "matrix2x2", 4) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             float[] f = new float[4];
             ((Matrix2f) v).get(f);
             u.set(f);
@@ -223,7 +222,7 @@ public enum LazuliUniformType {
 
     MAT3F(Matrix3f.class, "matrix3x3", 9) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             float[] f = new float[9];
             ((Matrix3f) v).get(f);
             u.set(f);
@@ -239,7 +238,7 @@ public enum LazuliUniformType {
 
     FREE(Object.class, "free", -1) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
 
         }
 
@@ -251,7 +250,7 @@ public enum LazuliUniformType {
 
     MAT4F(Matrix4f.class, "matrix4x4", 16) {
         @Override
-        public void apply(Uniform u, Object v) {
+        public void apply(AbstractUniformTemp u, Object v) {
             float[] f = new float[16];
             ((Matrix4f) v).get(f);
             u.set(f);
@@ -277,6 +276,6 @@ public enum LazuliUniformType {
         this.count = count;
     }
 
-    public abstract void apply(Uniform u, Object value);
+    public abstract void apply(AbstractUniformTemp u, Object value);
     public abstract float[] toFloatArray(Object value);
 }

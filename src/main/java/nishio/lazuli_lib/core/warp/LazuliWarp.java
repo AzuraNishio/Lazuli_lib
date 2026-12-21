@@ -1,11 +1,11 @@
 package nishio.lazuli_lib.core.warp;
 
-import net.minecraft.util.Identifier;
 import nishio.lazuli_lib.internals.compat.LazuliSodiumResourcePackCompat;
 import nishio.lazuli_lib.internals.warp.LazuliTrueWarp;
 
 import java.util.List;
 import java.util.Set;
+import net.minecraft.resources.Identifier;
 
 public class LazuliWarp {
     public LazuliTrueWarp trueWarp;

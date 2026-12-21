@@ -1,16 +1,11 @@
 package nishio.lazuli_lib.core.shaders;
 
 import com.google.gson.JsonObject;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.Uniform;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec2f;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import net.minecraft.resources.Identifier;
 import nishio.lazuli_lib.core.framebuffers.LazuliFramebufferUtills;
 import nishio.lazuli_lib.core.miscellaneous.LazuliClock;
-import nishio.lazuli_lib.core.registry.LazuliShaderRegistry;
 import nishio.lazuli_lib.core.world_rendering.LapisRenderer;
 import nishio.lazuli_lib.internals.*;
 import nishio.lazuli_lib.internals.resources.LazuliResourceGenerator;
@@ -20,28 +15,31 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.phys.Vec2;
 
 public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferShader> {
     private LazuliBlendMode blendMode;
     private LazuliTrueFramebufferShader processor;
 
     public LazuliFramebufferShader(Identifier fragmentPath, Identifier vertexPath, LazuliBlendMode blendMode,
-                                   Map<String, LazuliUniform<?>> uniforms, List<String> samplers) {
-        super(fragmentPath, fragmentPath, vertexPath, VertexFormats.POSITION, uniforms, samplers);
+                                   List<String> samplers) {
+        super(fragmentPath, fragmentPath, vertexPath, DefaultVertexFormat.POSITION, samplers);
         this.blendMode = blendMode;
         this.samplers.add("InputColor");
         this.samplers.add("InputDepth");
     }
 
     public LazuliFramebufferShader(Identifier fragmentPath, Identifier vertexPath, LazuliBlendMode blendMode) {
-        super(fragmentPath, fragmentPath, vertexPath, VertexFormats.POSITION, new HashMap<>(), new ArrayList<>());
+        super(fragmentPath, fragmentPath, vertexPath, DefaultVertexFormat.POSITION, new ArrayList<>());
         this.blendMode = blendMode;
         this.samplers.add("InputColor");
         this.samplers.add("InputDepth");
     }
 
     public LazuliFramebufferShader(Identifier fragmentPath, Identifier vertexPath) {
-        super(fragmentPath, fragmentPath, vertexPath, VertexFormats.POSITION, new HashMap<>(), new ArrayList<>());
+        super(fragmentPath, fragmentPath, vertexPath, DefaultVertexFormat.POSITION, new ArrayList<>());
         this.blendMode = LazuliBlendMode.DEFAULT;
         this.samplers.add("InputColor");
         this.samplers.add("InputDepth");
@@ -49,7 +47,7 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
 
 
     public LazuliFramebufferShader(Identifier fragmentPath) {
-        super(fragmentPath, fragmentPath, Identifier.of(Lazuli_Lib.MOD_ID, "full_screen"), VertexFormats.POSITION, new HashMap<>(), new ArrayList<>());
+        super(fragmentPath, fragmentPath, Identifier.tryBuild(Lazuli_Lib.MOD_ID, "full_screen"), DefaultVertexFormat.POSITION, new ArrayList<>());
         this.blendMode = LazuliBlendMode.DEFAULT;
         this.samplers.add("InputColor");
         this.samplers.add("InputDepth");
@@ -57,20 +55,13 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
 
     @Override
     public LazuliFramebufferShader updateAutomaticUniforms() {
-        if(this.hasTicksUniform){
-            self().getUniformByNameOrDummy("Tick").set((float) LazuliClock.lerpedTicks());
-        }
-        if(this.hasTimeUniform){
-            self().getUniformByNameOrDummy("Time").set((float) LazuliClock.lerpedSeconds());
-        }
+
         return this;
     }
 
     @Override
     public LazuliFramebufferShader addDefaultUniforms() {
-        for(LazuliUniform<?> u : LazulidefaultUniforms.defaultFramebufferUniforms){
-            uniforms.put(u.name, u);
-        }
+
         return this;
     }
 
@@ -82,10 +73,10 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
     @Override
     public void minecraftRegister() {
         LazuliPostProcessingRegistry.register((client, factory) -> {
-            Framebuffer framebuffer = client.getFramebuffer();
+            //RenderTarget framebuffer = client.getMainRenderTarget();
 
             try {
-                processor = new LazuliTrueFramebufferShader(MinecraftClient.getInstance().getResourceManager(), fragmentId);
+                processor = new LazuliTrueFramebufferShader(Minecraft.getInstance().getResourceManager(), fragmentId);
 
                 LazuliLog.Shaders.info("Post-processing shader '{}' registered in callback.", fragmentId.getPath());
 
@@ -112,7 +103,7 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
     }
 
     @Override
-    public Identifier jsonId(){return Identifier.of("minecraft", fragmentId.getPath());}
+    public Identifier jsonId(){return Identifier.tryBuild("minecraft", fragmentId.getPath());}
 
     public LazuliTrueFramebufferShader getProgram() {
         return processor;
@@ -123,35 +114,30 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
         return this;
     }
 
-    @Override
-    public Uniform getUniformByNameOrDummy(String name){
-        return getProgram().getProgram().getUniformByNameOrDummy(name);
-    }
-
-    public void renderToFramebuffer(float tickDelta, Framebuffer inBuffer, Framebuffer outBuffer) {
+    public void renderToFramebuffer(float tickDelta, RenderTarget inBuffer, RenderTarget outBuffer) {
         getProgram().render(tickDelta, inBuffer, outBuffer);
     }
 
-    public void renderToFramebuffer(float tickDelta, Framebuffer inBuffer, Framebuffer outBuffer, Vec2f A, Vec2f B, Vec2f C, Vec2f D) {
+    public void renderToFramebuffer(float tickDelta, RenderTarget inBuffer, RenderTarget outBuffer, Vec2 A, Vec2 B, Vec2 C, Vec2 D) {
         getProgram().render(tickDelta, inBuffer, outBuffer, A, B, C, D);
     }
 
-    public void renderToFramebuffer(float tickDelta, Framebuffer outBuffer) {
+    public void renderToFramebuffer(float tickDelta, RenderTarget outBuffer) {
         getProgram().render(tickDelta, outBuffer);
     }
 
-    public void renderToFramebuffer(float tickDelta, Framebuffer outBuffer, Vec2f A, Vec2f B, Vec2f C, Vec2f D) {
+    public void renderToFramebuffer(float tickDelta, RenderTarget outBuffer, Vec2 A, Vec2 B, Vec2 C, Vec2 D) {
         getProgram().render(tickDelta, outBuffer, A, B, C, D);
     }
 
     public void renderToScreen(float tickDelta) {
-        Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget main = null; //Minecraft.getInstance().getMainRenderTarget();
         LazuliFramebufferUtills.copyToSwap(main);
         getProgram().render(tickDelta, LazuliFramebufferUtills.getSwapBuffer(), main, true);
     }
 
     public void renderToScreen() {
-        Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget main = null; //Minecraft.getInstance().getMainRenderTarget();
         LazuliFramebufferUtills.copyToSwap(main);
         getProgram().render(0, LazuliFramebufferUtills.getSwapBuffer(), main, true);
     }

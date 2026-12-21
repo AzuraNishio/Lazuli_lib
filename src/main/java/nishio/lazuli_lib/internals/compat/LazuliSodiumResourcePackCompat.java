@@ -3,10 +3,8 @@ package nishio.lazuli_lib.internals.compat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import me.jellysquid.mods.sodium.client.gl.shader.uniform.GlUniform;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.Identifier;
-import nishio.lazuli_lib.core.shaders.LazuliUniform;
+import net.minecraft.resources.Identifier;
 import nishio.lazuli_lib.internals.LazuliLog;
 
 import java.util.*;
@@ -15,28 +13,23 @@ public class LazuliSodiumResourcePackCompat {
     private static boolean isSodiumLoaded;
     private static String sodiumVersion;
 
-    public static Map<String, LazuliUniform<?>> sodiumLazuliUniforms = new HashMap<>();
-    public static Map<String, List<GlUniform<?>>> sodiumGlUniforms = new HashMap<>();
     public static Map<String, float[]> scheduledUniformFloat = new HashMap<>();
 
     public static boolean isIsSodiumLoaded(){
         return isSodiumLoaded;
     }
     public static final Map<Identifier, Identifier> SODIUM_SHADER_WARP_REDIRECTS = new HashMap<>(Map.of(
-            Identifier.of("minecraft", "rendertype_solid"),                    Identifier.of("sodium", "blocks/block_layer_opaque"),
-            Identifier.of("minecraft", "rendertype_cutout"),                   Identifier.of("sodium", "blocks/block_layer_opaque"),
-            Identifier.of("minecraft", "rendertype_cutout_mipped"),            Identifier.of("sodium", "blocks/block_layer_opaque"),
-            Identifier.of("minecraft", "rendertype_translucent"),              Identifier.of("sodium", "blocks/block_layer_opaque"),
-            Identifier.of("minecraft", "rendertype_translucent_moving_block"), Identifier.of("sodium", "blocks/block_layer_opaque"),
-            Identifier.of("minecraft", "rendertype_tripwire"),                 Identifier.of("sodium", "blocks/block_layer_opaque")
+            Identifier.tryBuild("minecraft", "rendertype_solid"),                    Identifier.tryBuild("sodium", "blocks/block_layer_opaque"),
+            Identifier.tryBuild("minecraft", "rendertype_cutout"),                   Identifier.tryBuild("sodium", "blocks/block_layer_opaque"),
+            Identifier.tryBuild("minecraft", "rendertype_cutout_mipped"),            Identifier.tryBuild("sodium", "blocks/block_layer_opaque"),
+            Identifier.tryBuild("minecraft", "rendertype_translucent"),              Identifier.tryBuild("sodium", "blocks/block_layer_opaque"),
+            Identifier.tryBuild("minecraft", "rendertype_translucent_moving_block"), Identifier.tryBuild("sodium", "blocks/block_layer_opaque"),
+            Identifier.tryBuild("minecraft", "rendertype_tripwire"),                 Identifier.tryBuild("sodium", "blocks/block_layer_opaque")
     ));
 
     public static void checkForSodium(){
-        if (!isSodiumLoaded && FabricLoader.getInstance().isModLoaded("sodium")){
-            isSodiumLoaded = true;
-            LazuliLog.Compat.info("Applying patches for Na (Sodium) compat!");
-        }
-        sodiumVersion = (isSodiumLoaded)? FabricLoader.getInstance().getModContainer("sodium").get().getMetadata().getVersion().toString() : "";
+        isSodiumLoaded = false;
+
     }
 
     public static void scheduleGlobalUniformSet(String uniform, float[] v){

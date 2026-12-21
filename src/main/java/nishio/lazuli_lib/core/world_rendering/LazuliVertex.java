@@ -1,7 +1,7 @@
 package nishio.lazuli_lib.core.world_rendering;
 /** Fluent vertex builder used by LazuliBufferBuilder. */
 
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 
 public class LazuliVertex {
     public Double x, y, z;
@@ -16,7 +16,7 @@ public class LazuliVertex {
         return this;
     }
 
-    public LazuliVertex pos(Vec3d pos) {
+    public LazuliVertex pos(Vec3 pos) {
         this.x = pos.x; this.y = pos.y; this.z = pos.z;
         return this;
     }
@@ -50,7 +50,7 @@ public class LazuliVertex {
         return this;
     }
 
-    public LazuliVertex normal(Vec3d normal) {
+    public LazuliVertex normal(Vec3 normal) {
         this.normalX = (float) normal.x; this.normalY = (float) normal.y; this.normalZ = (float) normal.z;
         return this;
     }
@@ -66,14 +66,14 @@ public class LazuliVertex {
         return copy;
     }
 
-    public Vec3d getPos() {
+    public Vec3 getPos() {
         if (x == null || y == null || z == null) return null;
-        return new Vec3d(x, y, z);
+        return new Vec3(x, y, z);
     }
 
     // Retorna a normal como Vec3d, se definida, senão null
-    public Vec3d getNormal() {
+    public Vec3 getNormal() {
         if (normalX == null || normalY == null || normalZ == null) return null;
-        return new Vec3d(normalX, normalY, normalZ);
+        return new Vec3(normalX, normalY, normalZ);
     }
 }

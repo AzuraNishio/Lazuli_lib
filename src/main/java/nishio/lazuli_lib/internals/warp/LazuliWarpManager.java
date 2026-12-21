@@ -4,9 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 import nishio.lazuli_lib.core.shaders.LazuliShader;
-import nishio.lazuli_lib.core.shaders.LazuliUniform;
 import nishio.lazuli_lib.internals.LazuliLog;
 import nishio.lazuli_lib.internals.compat.LazuliSodiumResourcePackCompat;
 import nishio.lazuli_lib.internals.stuff.LazuliFiles;
@@ -69,8 +68,8 @@ public class LazuliWarpManager {
 
                         shader = new LazuliShader(json, target).register();
 
-                        shader.vertexId = Identifier.of("warp_shaders", shader.vertexId.getPath());
-                        shader.fragmentId = Identifier.of("warp_shaders", shader.fragmentId.getPath());
+                        shader.vertexId = Identifier.tryBuild("warp_shaders", shader.vertexId.getPath());
+                        shader.fragmentId = Identifier.tryBuild("warp_shaders", shader.fragmentId.getPath());
 
                         shader.doFastReloading = false;
 
@@ -80,15 +79,13 @@ public class LazuliWarpManager {
                         shader = uniqueTargets.get(target.toString());
                     }
 
-                    for (LazuliUniform uni : warp.uniform){
-                        shader.addUniform(uni);
-                    }
+
                     if (target.getNamespace() == "sodium") {
                         String shaderFragment = LazuliFiles.getGameAssetsPathString("assets/%s/shaders/%s.fsh".formatted(target.getNamespace(), shader.fragmentId.getPath()));
-                        warp.fragments.put("%s.fsh".formatted(Identifier.of("sodium", shader.fragmentId().getPath())), shaderFragment);
+                        warp.fragments.put("%s.fsh".formatted(Identifier.tryBuild("sodium", shader.fragmentId().getPath())), shaderFragment);
 
                         String shaderVertex = LazuliFiles.getGameAssetsPathString("assets/%s/shaders/%s.vsh".formatted(target.getNamespace(), shader.vertexId.getPath()));
-                        warp.vertexes.put("%s.vsh".formatted(Identifier.of("sodium", shader.vertexId.getPath())), shaderVertex);
+                        warp.vertexes.put("%s.vsh".formatted(Identifier.tryBuild("sodium", shader.vertexId.getPath())), shaderVertex);
                     } else {
                         String shaderFragment = LazuliFiles.getGameAssetsPathString("assets/%s/shaders/core/%s.fsh".formatted(target.getNamespace(), shader.fragmentId.getPath()));
                         warp.fragments.put("%s.fsh".formatted(shader.fragmentId().toString()), shaderFragment);
@@ -171,7 +168,7 @@ public class LazuliWarpManager {
 
             try {
                 for (String identifierString : modifiedFiles.keySet()) {
-                    Identifier id = new Identifier(identifierString);
+                    Identifier id = Identifier.withDefaultNamespace(identifierString);
                     String content = modifiedFiles.get(identifierString);
                     basePath = path.resolve("assets/warp_shaders/shaders/core");
                     if (Objects.equals(id.getNamespace(), "sodium")){

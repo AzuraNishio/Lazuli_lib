@@ -1,9 +1,6 @@
 package nishio.lazuli_lib.internals.warp;
 
-import me.jellysquid.mods.sodium.client.gl.shader.GlProgram;
-import me.jellysquid.mods.sodium.client.render.chunk.shader.ChunkShaderInterface;
-import net.minecraft.util.Identifier;
-import nishio.lazuli_lib.core.shaders.LazuliUniform;
+import net.minecraft.resources.Identifier;
 import nishio.lazuli_lib.internals.LazuliLog;
 import nishio.lazuli_lib.internals.compat.LazuliSodiumResourcePackCompat;
 
@@ -25,7 +22,7 @@ public class LazuliTrueWarp {
     List<Injection> injections;
     List<Identifier> targets;
     List<String> samplers;
-    List<LazuliUniform<?>> uniform;
+
     Map<String, String> fragments = new HashMap<>();
     Map<String, String> vertexes = new HashMap<>();
     Identifier id;
@@ -34,7 +31,7 @@ public class LazuliTrueWarp {
         id = warpId;
         this.injections = new ArrayList<>();
         this.samplers = new ArrayList<>();
-        this.uniform = new ArrayList<>();
+
         this.targets = new ArrayList<>();
     }
 
@@ -59,26 +56,7 @@ public class LazuliTrueWarp {
     }
 
     LazuliTrueWarp addUniform(String uniform, String type){
-        switch (type){
-            case "float":
-                this.uniform.add(new LazuliUniform<>(uniform, type, 1, 0));
-                break;
-            case "vec2":
-                this.uniform.add(new LazuliUniform<>(uniform, type, 2, new float[]{0, 0}));
-                break;
-            case "vec3":
-                this.uniform.add(new LazuliUniform<>(uniform, type, 3, new float[]{0, 0, 0}));
-                break;
-            case "vec4":
-                this.uniform.add(new LazuliUniform<>(uniform, type, 4, new float[]{0, 0, 0, 0}));
-                break;
-            case "mat4":
-                this.uniform.add(new LazuliUniform<>(uniform, type, 16, new float[]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}));
-                break;
-            default:
-                this.uniform.add(new LazuliUniform<>(uniform, type, 1, 0));
-                break;
-        }
+
 
 
 
@@ -88,12 +66,7 @@ public class LazuliTrueWarp {
 
     public void print() {
         String message = ".\n==============================================[ Lazuli Warp Dump ]==============================================";
-        if (!this.uniform.isEmpty()) {
-            message = message.concat("\n-----------------[ Uniforms ]-----------------");
-            for (LazuliUniform<?> u : this.uniform) {
-                message = message.concat("\nName: %s, type: %s, count: %s".formatted(u.name, u.type.jsonType, u.type.count));
-            }
-        }
+
 
         if (!this.samplers.isEmpty()) {
             message = message.concat("\n-----------------[ Samplers ]-----------------");
@@ -120,17 +93,6 @@ public class LazuliTrueWarp {
         String content = oContent;
         String uTarget = content.substring(0, content.indexOf('\n'));
 
-        for (LazuliUniform uni : uniform) {
-            String replacement = "%s\nuniform ".formatted(uTarget);
-
-            replacement = replacement.concat(uni.freeType);
-            replacement = replacement.concat(" ");
-            replacement = replacement.concat(uni.name);
-            replacement = replacement.concat(";");
-
-
-            content = content.replace(uTarget, replacement);
-        }
         return content;
     }
 
@@ -146,11 +108,7 @@ public class LazuliTrueWarp {
         target = target.replace("<NOT_WRAP>", "");
         target = target.replace("<SODIUM>", "");
 
-        if (SODIUM && LazuliSodiumResourcePackCompat.isIsSodiumLoaded()){
-            for (LazuliUniform u : this.uniform){
-                LazuliSodiumResourcePackCompat.sodiumLazuliUniforms.put(u.name, u);
-            }
-        }
+
 
         if(!SODIUM ^ LazuliSodiumResourcePackCompat.isIsSodiumLoaded()) {
             if (NOT_WRAP) {
@@ -177,7 +135,7 @@ public class LazuliTrueWarp {
         Map<String, String> files = new HashMap<>();
         for (String id : fragments.keySet()){
             String content = fragments.get(id);
-            String name = new Identifier(id).getPath();
+            String name = Identifier.withDefaultNamespace(id).getPath();
             LazuliLog.Shaders.info(id);
 
             content = addUniforms(content);
@@ -189,11 +147,11 @@ public class LazuliTrueWarp {
 
             files.put(id, content);
         }
-        GlProgram<ChunkShaderInterface> activeProgram;
+        //GlProgram<ChunkShaderInterface> activeProgram;
 
         for (String id : vertexes.keySet()){
             String content = vertexes.get(id);
-            String name = new Identifier(id).getPath();
+            String name = Identifier.withDefaultNamespace(id).getPath();
 
             content = addUniforms(content);
             for (Injection inj : injections) {

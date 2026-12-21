@@ -2,8 +2,7 @@ package nishio.lazuli_lib.internals;
 /** Main mod entry point. */
 
 import net.fabricmc.api.ModInitializer;
-
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,6 +22,6 @@ public class Lazuli_Lib implements ModInitializer {
 	}
 
 	public static Identifier id(String s){
-		return Identifier.of(MOD_ID, s);
+		return Identifier.tryBuild(MOD_ID, s);
 	}
 }

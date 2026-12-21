@@ -2,106 +2,82 @@ package nishio.lazuli_lib.core.world_rendering;
 /** Convenience wrappers around RenderSystem. */
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.*;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.vertex.*;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelTranslucentRenderContext;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.StagedVertexBuffer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import nishio.lazuli_lib.core.shaders.LazuliShader;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 public class LapisRenderer {
+    static boolean blend = false;
+    static boolean cull = false;
+    static Map<Integer, Identifier> textures = new HashMap<>();
+    static LazuliShader shader = null;
+    static float shaderR = 1f, shaderG = 1f, shaderB = 1f, shaderA = 1f;
+    public static final StagedVertexBuffer STAGED_BUFFER_INSTANCE = new StagedVertexBuffer(() -> "Lazuli Buffer", RenderType.BIG_BUFFER_SIZE);
+    private static List<BufferRenderCall> renderCalls = new ArrayList<>();
+    private static StagedVertexBuffer.Draw currentDraw;
 
-    public static void setShader(Supplier<ShaderProgram> shader) {
-        RenderSystem.setShader(shader);
-    }
-    public static void setShader(ShaderProgram shader) {
-        RenderSystem.setShader(() -> shader);
-    }
-    public static void setShader(LazuliShader shader) {RenderSystem.setShader(shader::getProgram);}
+    record BufferRenderCall(
+            StagedVertexBuffer.Draw draw,
+            boolean blend,
+            boolean cull,
+            Map<Integer, Identifier> textures,
+            LazuliShader shader,
+            float shaderR,
+            float shaderG,
+            float shaderB,
+            float shaderA
+    ){
+        
+    }     
+    
+    
+    public static void setShader(LazuliShader shader) {shader = shader;}
 
     public static void setShaderTexture(int slot, Identifier texture) {
-        RenderSystem.setShaderTexture(slot, texture);
+        textures.put(slot, texture);
     }
 
     public static void enableBlend() {
-        RenderSystem.enableBlend();
+        blend = true;
     }
     public static void disableBlend() {
-        RenderSystem.disableBlend();
+        blend = false;
     }
 
     //overloaded method
-    public static void setShaderColor(float r, float g, float b, float a) {RenderSystem.setShaderColor(r, g, b, a);}
-    public static void setShaderColor(List<Integer> color) {RenderSystem.setShaderColor(color.get(0) / 255f, color.get(1) / 255f, color.get(2) / 255f, color.get(3) / 255f);}
-    public static void setShaderColor(int[] color) {RenderSystem.setShaderColor(color[0] / 255f, color[1] / 255f, color[2] / 255f, color[3] / 255f);}
-
-    public static void depthMask(boolean flag) {
-        RenderSystem.depthMask(flag);
-    }
-
-    public static void setShaderFogShape(FogShape shape) {
-        RenderSystem.setShaderFogShape(shape);
-    }
-
-    public static void setShaderFogColor(float r, float g, float b) {
-        RenderSystem.setShaderFogColor(r, g, b);
-    }
-
-    public static void enableDepthTest() {
-        RenderSystem.enableDepthTest();
-    }
+    public static void setShaderColor(float r, float g, float b, float a) {shaderR = r; shaderG = g; shaderB = b; shaderA = a;}
 
     public static void disableCull() {
-        RenderSystem.disableCull();
+        cull = false;
     }
 
     public static void enableCull() {
-        RenderSystem.enableCull();
-    }
-
-    public static void setShaderFogStart(float start) {
-        RenderSystem.setShaderFogStart(start);
-    }
-
-    public static void setShaderFogEnd(float end) {
-        RenderSystem.setShaderFogEnd(end);
+        cull = true;
     }
 
     public static void assertOnRenderThread() {}
-
-    public static void disableDepthTest() {RenderSystem.disableDepthTest();}
-
-    public static BufferBuilder drawAndReset(BufferBuilder buffer, Tessellator tessellator) {
-        BufferBuilder.BuiltBuffer builtBuffer =  buffer.end();
-        BufferRenderer.drawWithGlobalProgram(builtBuffer);
-        buffer = tessellator.getBuffer();
-        buffer.begin(builtBuffer.getParameters().mode(), builtBuffer.getParameters().format());
-        return buffer;
-    }
-
 
     public static void cleanupRenderSystem() {
         LazuliGeometryBuilder.disableLongRangeClamping();
         LapisRenderer.disableBlend();
         LapisRenderer.setShaderColor(1f,1f,1f,1f);
-        LapisRenderer.depthMask(true);
-        LapisRenderer.setShaderFogShape(FogShape.CYLINDER);
-        LapisRenderer.setShaderFogColor(0f,0f,0f);
-        LapisRenderer.setShader(GameRenderer::getPositionColorProgram);
-        LapisRenderer.enableDepthTest();
-    }
-
-    public static void reallyFarAwayRendering() {
-        LazuliGeometryBuilder.enableLongRangeClamping();
-        LapisRenderer.setShaderFogStart(Integer.MAX_VALUE);
-        LapisRenderer.setShaderFogEnd(Integer.MAX_VALUE);
-    }
-
-    public static void farAwayRendering() {
-        LazuliGeometryBuilder.disableLongRangeClamping();
-        LapisRenderer.setShaderFogStart(Integer.MAX_VALUE);
-        LapisRenderer.setShaderFogEnd(Integer.MAX_VALUE);
+        //LapisRenderer.setShader(GameRenderer::getPositionColorShader);
     }
 
     public static void enableLongRangeClamping(){
@@ -117,5 +93,65 @@ public class LapisRenderer {
     }
 
 
+    public static VertexConsumer getVertexConsumer(PrimitiveTopology drawMode, VertexFormat vertexFormat) {
+        currentDraw = STAGED_BUFFER_INSTANCE.appendDraw(vertexFormat, drawMode, drawMode == PrimitiveTopology.QUADS ? RenderSystem.getProjectionType().vertexSorting() : null);
+        return STAGED_BUFFER_INSTANCE.getVertexBuilder(currentDraw);
+    }
 
+    public static void renderBuffer() {
+        renderCalls.add(new BufferRenderCall(
+                currentDraw,
+                blend,
+                cull,
+                textures,
+                shader,
+                shaderR,
+                shaderG,
+                shaderB,
+                shaderA
+        ));
+    }
+
+    public static void runRenderCalls(LevelTranslucentRenderContext context){
+        if (context.oitStage() != null) {
+            return;
+        }
+
+        if (renderCalls.isEmpty()) {
+            return;
+        }
+
+        for (BufferRenderCall call : renderCalls) {
+            StagedVertexBuffer.ExecuteInfo info = STAGED_BUFFER_INSTANCE.getExecuteInfo(call.draw);
+
+            if (info == null) {
+                continue;
+            }
+
+            RenderPass renderPass = context.renderPass();
+            GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms()
+                    .writeTransform(RenderSystem.getModelViewMatrixCopy(), new Vector4f(call.shaderR, call.shaderG, call.shaderB, call.shaderA), new Vector3f(), new Matrix4f());
+
+            renderPass.pushDebugGroup(() -> "LazuliLib render call");
+
+            // the pipeline is only really used here!
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(call.shader.getProgram(), renderPass.activeSubpass()));
+
+            RenderSystem.bindDefaultUniforms(renderPass);
+            renderPass.setUniform("DynamicTransforms", dynamicTransforms);
+
+            // Bind texture if applicable:
+            // Sampler0 is used for texture inputs in vertices
+            // renderPass.setUniform("Sampler0", draw.textureSetup.texure0(), draw.textureSetup.sampler0());
+
+            renderPass.setVertexBuffer(0, info.vertexBuffer().slice());
+            renderPass.setIndexBuffer(info.indexBuffer(), info.indexType());
+
+            // The base vertex is the starting index when we copied the data into the vertex buffer divided by vertex size
+            renderPass.drawIndexed(info.indexCount(), 1, info.firstIndex(), info.baseVertex(), 0);
+            renderPass.popDebugGroup();
+        }
+
+        renderCalls.clear();
+    }
 }

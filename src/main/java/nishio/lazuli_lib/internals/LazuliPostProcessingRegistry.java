@@ -1,17 +1,16 @@
 package nishio.lazuli_lib.internals;
 /** Registry for custom post processing pipelines. */
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.resource.ResourceFactory;
-
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.packs.resources.ResourceProvider;
 
 public class LazuliPostProcessingRegistry {
 
     @FunctionalInterface
     public interface LazuliPostProcessingCallback {
-        void register(MinecraftClient client, ResourceFactory factory);
+        void register(Minecraft client, ResourceProvider factory);
     }
 
     private static final List<LazuliPostProcessingCallback> CALLBACKS = new CopyOnWriteArrayList<>();
@@ -20,7 +19,7 @@ public class LazuliPostProcessingRegistry {
         CALLBACKS.add(callback);
     }
 
-    public static void runCallbacks(MinecraftClient client, ResourceFactory factory) {
+    public static void runCallbacks(Minecraft client, ResourceProvider factory) {
         for (LazuliPostProcessingCallback callback : CALLBACKS) {
             callback.register(client, factory);
         }

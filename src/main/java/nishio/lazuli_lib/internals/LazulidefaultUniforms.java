@@ -1,6 +1,5 @@
 package nishio.lazuli_lib.internals;
 
-import nishio.lazuli_lib.core.shaders.LazuliUniform;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 
@@ -19,19 +18,19 @@ public class LazulidefaultUniforms {
 //  ]
 
 
-    public static final Set<LazuliUniform<?>> defaultUniforms = new HashSet<>();
-    public static final Set<LazuliUniform<?>> defaultFramebufferUniforms = new HashSet<>();
-
-    static {
-        defaultUniforms.add(new LazuliUniform<Matrix4f>("ModelViewMat", new Matrix4f()));
-        defaultUniforms.add(new LazuliUniform<Matrix4f>("ProjMat", new Matrix4f()));
-        defaultUniforms.add(new LazuliUniform<Color>("ColorModulator", Color.white));
-
-        defaultFramebufferUniforms.add(new LazuliUniform<Matrix4f>("ProjMat", new Matrix4f()));
-        defaultFramebufferUniforms.add(new LazuliUniform<Vector2f>("InSize", new Vector2f()));
-        defaultFramebufferUniforms.add(new LazuliUniform<Vector2f>("OutSize", new Vector2f()));
-        defaultFramebufferUniforms.add(new LazuliUniform<Float>("Time", 0f));
-    }
+//    public static final Set<LazuliUniform<?>> defaultUniforms = new HashSet<>();
+//    public static final Set<LazuliUniform<?>> defaultFramebufferUniforms = new HashSet<>();
+//
+//    static {
+//        defaultUniforms.add(new LazuliUniform<Matrix4f>("ModelViewMat", new Matrix4f()));
+//        defaultUniforms.add(new LazuliUniform<Matrix4f>("ProjMat", new Matrix4f()));
+//        defaultUniforms.add(new LazuliUniform<Color>("ColorModulator", Color.white));
+//
+//        defaultFramebufferUniforms.add(new LazuliUniform<Matrix4f>("ProjMat", new Matrix4f()));
+//        defaultFramebufferUniforms.add(new LazuliUniform<Vector2f>("InSize", new Vector2f()));
+//        defaultFramebufferUniforms.add(new LazuliUniform<Vector2f>("OutSize", new Vector2f()));
+//        defaultFramebufferUniforms.add(new LazuliUniform<Float>("Time", 0f));
+//    }
 }
 
 

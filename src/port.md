@@ -1,0 +1,73 @@
+# Porting TODO
+
+- **lazuli_lib/**
+    - **core/**
+        - **events/**
+            - [x] `LazuliRenderEvents.java`
+        - **framebuffers/**
+            - [x] `LazuliFramebufferUtills.java`
+        - **miscellaneous/**
+            - [x] `LazuliClock.java`
+            - [x] `LazuliMathUtils.java`
+        - **post_processing/**
+            - [x] `LazuliZoom.java`
+        - **registry/**
+            - [x] `LazuliShaderRegistry.java`
+        - **shaders/**
+            - [x] `LazuliBlendMode.java`
+            - [x] `LazuliFramebufferShader.java`
+            - [x] `LazuliShader.java`
+            - [x] `LazuliUniform.java`
+        - **tools/**
+            - [x] `LazuliShaderDevTools.java`
+        - **warp/**
+            - [x] `LazuliWarpDefaultTargets.java`
+            - [x] `LazuliWarp.java`
+        - **world_rendering/**
+            - [x] `LapisRenderer.java`
+            - [x] `LazuliBufferBuilder.java`
+            - [x] `LazuliGeometryBuilder.java`
+            - [x] `LazuliRenderContext.java`
+            - [x] `LazuliVertex.java`
+            - [x] `Transform3D.java`
+    - **internals/**
+        - **compat/**
+            - [x] `LazuliSodiumResourcePackCompat.java`
+        - [x] `LazulidefaultUniforms.java`
+        - [x] `Lazuli_Lib_Client.java`
+        - [x] `Lazuli_Lib.java`
+        - [x] `LazuliLog.java`
+        - [x] `LazuliPostProcessingRegistry.java`
+        - [x] `LazuliPostProcessingShaderGenerator.java`
+        - [x] `LazuliRenderEvents.java`
+        - [x] `LazuliShaderTop.java`
+        - [x] `LazuliTrueFramebufferShader.java`
+        - **mixin/**
+            - [x] `JsonEffectShaderProgramNamespaceMixin.java`
+            - [x] `LazuliMixinPlugin.java`
+            - [x] `LazuliParticleManagerMixin.java`
+            - [x] `LazuliSodiumChunkShaderMixin.java`
+            - [x] `LazuliSodiumShaderMixin.java`
+            - [x] `PostProcessingRegistryMixin.java`
+            - [x] `ZoomMixin.java`
+        - **native_renderer_bridge/**
+            - [x] `GLShaderProgram.java`
+            - [x] `LazuliShaderError.java`
+            - [x] `NativeShaderProgram.java`
+        - **resources/**
+            - [x] `LazuliResourceGenerator.java`
+            - [x] `LazuliResourcePackProvider.java`
+        - **stuff/**
+            - [x] `LazuliFiles.java`
+            - [x] `LazuliMinecraftShaderGetter.java`
+            - [x] `LazuliRegexPatterns.java`
+            - [x] `LazuliUniformType.java`
+        - **warp/**
+            - [x] `LazuliTrueWarp.java`
+            - [x] `LazuliWarpManager.java`
+            - [x] `LazuliWarpParser.java`
+- **test_mod/**
+    - [x] `TestModClient.java`
+    - [x] `TestModShaders2.java`
+    - [x] `TestModShaders.java`
+    - [x] `TestRenderer.java`

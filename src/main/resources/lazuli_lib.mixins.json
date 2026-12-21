@@ -3,12 +3,6 @@
 	"package": "nishio.lazuli_lib.internals.mixin",
 	"compatibilityLevel": "JAVA_17",
 	"mixins": [
-		"PostProcessingRegistryMixin",
-		"ZoomMixin",
-		"JsonEffectShaderProgramNamespaceMixin",
-		"LazuliParticleManagerMixin",
-		"LazuliSodiumShaderMixin",
-		"LazuliSodiumChunkShaderMixin"
 	],
 
 	"plugin": "nishio.lazuli_lib.internals.mixin.LazuliMixinPlugin",

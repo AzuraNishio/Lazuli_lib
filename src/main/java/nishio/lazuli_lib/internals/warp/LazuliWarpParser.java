@@ -10,8 +10,7 @@ public class LazuliWarpParser {
         warp.vertexes.clear();
         warp.injections.clear();
         warp.samplers.clear();
-        warp.uniform.clear();
-        
+
         Matcher fragmentMatcher = LazuliRegexPatterns.WARP_FRAGMENT_REGEX.matcher(warpString);
 
         while (fragmentMatcher.find()){

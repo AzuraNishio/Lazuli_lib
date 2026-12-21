@@ -2,10 +2,10 @@ package nishio.lazuli_lib.internals.resources;
 
 import com.google.gson.JsonObject;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.resource.ResourcePackManager;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.repository.PackRepository;
 import nishio.lazuli_lib.internals.LazuliLog;
 import nishio.lazuli_lib.internals.LazuliShaderTop;
 import nishio.lazuli_lib.internals.compat.LazuliSodiumResourcePackCompat;
@@ -20,12 +20,11 @@ import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static net.minecraft.datafixer.fix.BlockEntitySignTextStrictJsonFix.GSON;
+import static net.fabricmc.fabric.impl.resource.pack.ModPackResourcesUtil.GSON;
+
 
 public class LazuliResourceGenerator {
 
@@ -62,15 +61,6 @@ public class LazuliResourceGenerator {
         Set<Identifier> alreadyMovedFragment = new HashSet<>();
         Set<Identifier> alreadyMovedVertex = new HashSet<>();
         for (LazuliShaderTop<?> shader : shaders){
-
-            // Generate json file
-            try {
-                LazuliFiles.writeJson(shader.toJson(), lazuliGen.resolve("assets").resolve(shader.jsonId().getNamespace()).resolve("shaders").resolve(shader.jsonPath()).resolve(shader.jsonId().getPath().concat(".json")));
-            } catch (IOException ignored) { }
-
-            shader.minecraftRegister();
-
-
             if(shader.doFastReloading) {
                 // Copy .fsh file
                 if (!alreadyMovedFragment.contains(shader.fragmentId) && !(shader.fragmentId.getNamespace() == "minecraft" || shader.fragmentId.getNamespace() == "lazuli_lib")) {
@@ -84,16 +74,19 @@ public class LazuliResourceGenerator {
                     alreadyMovedVertex.add(shader.vertexId);
                 }
             }
+
+            shader.minecraftRegister();
+
         }
     }
     public static void reload(){ //Regenerate everything if needed
         gen();
         for (LazuliShaderTop<?> s : shaders){
-            s.reload(MinecraftClient.getInstance().getResourceManager());
+            s.reload(Minecraft.getInstance().getResourceManager());
         }
-        MinecraftClient.getInstance().reloadResourcesConcurrently();
-        MinecraftClient.getInstance().setOverlay(null);
-        MinecraftClient.getInstance().player.sendMessage(Text.of("§d Reloaded shaders!"), true);
+        Minecraft.getInstance().delayTextureReload();
+        //Minecraft.getInstance().setOverlay(null);
+        //Minecraft.getInstance().player.displayClientMessage(Component.nullToEmpty("§d Reloaded shaders!"), true);
     }
     public static void initialize(){ //Register the new resources supplier
         var loader = FabricLoader.getInstance();
@@ -106,9 +99,9 @@ public class LazuliResourceGenerator {
             createMetadataAndLogo(lazuli_gen_path);
         } catch (IOException ignored) { }
 
-        ResourcePackManager manager = MinecraftClient.getInstance().getResourcePackManager();
+        PackRepository manager = Minecraft.getInstance().getResourcePackRepository();
 
-        manager.providers.add(new LazuliResourcePackProvider(lazuli_gen_path));
+        manager.sources.add(new LazuliResourcePackProvider(lazuli_gen_path));
     }
 
     public static void registerShader(LazuliShaderTop s){
@@ -151,13 +144,6 @@ public class LazuliResourceGenerator {
                 Files.copy(logoStream, logoPath, StandardCopyOption.REPLACE_EXISTING);
             }
         }
-
-        if (LazuliSodiumResourcePackCompat.isIsSodiumLoaded()){
-            Path sodiumVersions = path.resolve("assets").resolve("sodiumcoreshadersupport").resolve("versions.json");
-            Files.createDirectories(sodiumVersions.getParent());
-            Files.writeString(sodiumVersions, GSON.toJson(LazuliSodiumResourcePackCompat.createSodiumVersionsFile()));
-        }
-
     }
 
 }

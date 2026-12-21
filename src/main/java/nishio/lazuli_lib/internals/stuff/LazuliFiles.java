@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.Optional;
 
-import static net.minecraft.datafixer.fix.BlockEntitySignTextStrictJsonFix.GSON;
+import static net.fabricmc.fabric.impl.resource.pack.ModPackResourcesUtil.GSON;
 
 
 public class LazuliFiles {

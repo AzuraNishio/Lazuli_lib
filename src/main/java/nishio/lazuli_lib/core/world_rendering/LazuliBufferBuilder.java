@@ -1,18 +1,24 @@
 package nishio.lazuli_lib.core.world_rendering;
 /** High level wrapper around BufferBuilder. */
 
-import net.minecraft.client.render.*;
-import net.minecraft.util.math.Vec3d;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.*;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.StagedVertexBuffer;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public class LazuliBufferBuilder {
-    private BufferBuilder buffer;
+    private final PrimitiveTopology drawMode;
+    private final VertexFormat vertexFormat;
+    private VertexConsumer buffer = null;
     private Transform3D renderSpace;
     private final boolean useCamera;
     private Camera camera = null;
-    private final Tessellator tessellator;
     private float lastR = 1.0f, lastG = 1.0f, lastB = 1.0f, lastA = 1.0f;
     private float lastU = 0f, lastV = 0f;
     private int lastLight = 0;
@@ -24,118 +30,39 @@ public class LazuliBufferBuilder {
     private int vertexCount = 0;
     private float overrideR = -1, overrideG = -1, overrideB = -1, overrideA = -1;
     private float overrideU = -1, overrideV = -1;
+    private Matrix4fc matrix;
 
     //===========================================[Bunch of overloaded builder methods]===========================================
-    public LazuliBufferBuilder(Tessellator tessellator, VertexFormat.DrawMode drawMode, VertexFormat vertexFormat, Matrix4f matrix, Transform3D renderSpace) {
-        this.tessellator = tessellator;
-        this.buffer = tessellator.getBuffer();
-        this.buffer.begin(drawMode, vertexFormat);
-        this.renderSpace = renderSpace;
-        this.useCamera = false;
 
-    }
-
-    public LazuliBufferBuilder(Tessellator tessellator, VertexFormat.DrawMode drawMode, VertexFormat vertexFormat) {
-        this.tessellator = tessellator;
-        this.buffer = tessellator.getBuffer();
-        this.buffer.begin(drawMode, vertexFormat);
-        this.renderSpace = Transform3D.ZERO;
-        this.useCamera = false;
-
-    }
-    public LazuliBufferBuilder(VertexFormat.DrawMode drawMode, VertexFormat vertexFormat, Transform3D renderSpace) {
-        this.tessellator = Tessellator.getInstance();
-        this.buffer = this.tessellator.getBuffer();
-        this.buffer.begin(drawMode, vertexFormat);
-        this.renderSpace = renderSpace;
-        this.useCamera = false;
-    }
-    public LazuliBufferBuilder(VertexFormat.DrawMode drawMode, VertexFormat vertexFormat) {
-        this.tessellator = Tessellator.getInstance();
-        this.buffer = this.tessellator.getBuffer();
-        this.buffer.begin(drawMode, vertexFormat);
-        this.renderSpace = Transform3D.ZERO;
-        this.useCamera = false;
-    }
-    //Now those with camera!
-    public LazuliBufferBuilder(Tessellator tessellator, VertexFormat.DrawMode drawMode, VertexFormat vertexFormat, Transform3D renderSpace, Camera camera) {
-        this.tessellator = tessellator;
-        this.buffer = tessellator.getBuffer();
-        this.buffer.begin(drawMode, vertexFormat);
+    public LazuliBufferBuilder(PrimitiveTopology drawMode, VertexFormat vertexFormat, Transform3D renderSpace, Camera camera, Matrix4fc matrix) {
         this.renderSpace = renderSpace;
         this.useCamera = true;
         this.camera = camera;
-    }
-    public LazuliBufferBuilder(Tessellator tessellator, VertexFormat.DrawMode drawMode, VertexFormat vertexFormat, Camera camera) {
-        this.tessellator = tessellator;
-        this.buffer = tessellator.getBuffer();
-        this.buffer.begin(drawMode, vertexFormat);
-        this.renderSpace = Transform3D.ZERO;
-        this.useCamera = true;
-        this.camera = camera;
-    }
-    public LazuliBufferBuilder(VertexFormat.DrawMode drawMode, VertexFormat vertexFormat, Transform3D renderSpace, Camera camera) {
-        this.tessellator = Tessellator.getInstance();
-        this.buffer = this.tessellator.getBuffer();
-        this.buffer.begin(drawMode, vertexFormat);
-        this.renderSpace = renderSpace;
-        this.useCamera = true;
-        this.camera = camera;
-    }
-    public LazuliBufferBuilder(VertexFormat.DrawMode drawMode, VertexFormat vertexFormat, Camera camera) {
-        this.tessellator = Tessellator.getInstance();
-        this.buffer = this.tessellator.getBuffer();
-        this.buffer.begin(drawMode, vertexFormat);
-        this.renderSpace = Transform3D.ZERO;
-        this.useCamera = true;
-        this.camera = camera;
-    }
-    public LazuliBufferBuilder(BufferBuilder buffer, Transform3D renderSpace, Camera camera) {
-        this.tessellator = Tessellator.getInstance();
-        this.buffer = buffer;
-        this.renderSpace = Transform3D.ZERO;
-        this.useCamera = true;
-        this.camera = camera;
-    }
-    public LazuliBufferBuilder(BufferBuilder buffer, Transform3D renderSpace) {
-        this.tessellator = Tessellator.getInstance();
-        this.buffer = buffer;
-        this.renderSpace = renderSpace;
-        this.useCamera = false;
-    }
-    public LazuliBufferBuilder(BufferBuilder buffer) {
-        this.tessellator = Tessellator.getInstance();
-        this.buffer = buffer;
-        this.renderSpace = Transform3D.ZERO;
-        this.useCamera = false;
-    }
-
-    public LazuliBufferBuilder(Tessellator tessellator, VertexFormat.DrawMode drawMode, VertexFormat vertexFormat, Transform3D zero) {
-        this.tessellator = Tessellator.getInstance();
-        this.renderSpace = Transform3D.ZERO;
-        this.useCamera = false;
+        this.matrix = matrix;
+        this.drawMode = drawMode;
+        this.vertexFormat = vertexFormat;
+        buffer = LapisRenderer.getVertexConsumer(drawMode, vertexFormat);
     }
 
     //====================================================[Done with them :D]====================================================
 
-    public BufferBuilder getRaw() {
+    public VertexConsumer getRaw() {
         return buffer;
     }
 
     public void drawAndReset() {
         if (!isEmpty) {
-            this.buffer = LapisRenderer.drawAndReset(this.buffer, this.tessellator);
             this.isEmpty = true;
             vertexCount = 0;
+            this.buffer = LapisRenderer.getVertexConsumer(drawMode, vertexFormat);
         }
     }
 
     public void draw(){
         if (!isEmpty) {
-            BufferBuilder.BuiltBuffer builtBuffer = buffer.end();
-            BufferRenderer.drawWithGlobalProgram(builtBuffer);
             this.isEmpty = true;
             vertexCount = 0;
+            this.buffer = null;
         }
     }
 
@@ -221,31 +148,31 @@ public class LazuliBufferBuilder {
     }
 
     public LazuliBufferBuilder vertex(double x, double y, double z) {
-        return vertex(new Vec3d(x, y, z));
+        return vertex(new Vec3(x, y, z));
     }
 
-    public LazuliBufferBuilder vertex(Vec3d vec) {
+    public LazuliBufferBuilder vertex(Vec3 vec) {
         // Apply transform from render space
-        Vec3d transformed = renderSpace.transformPoint(vec);
+        Vec3 transformed = renderSpace.transformPoint(vec);
         this.isEmpty = false;
 
         // Subtract camera position if needed
         if (useCamera && camera != null) {
-            transformed = transformed.subtract(camera.getPos());
+            transformed = transformed.subtract(camera.position());
         }
         if (transformed.length()>clampDist) {
-            transformed = transformed.normalize().multiply(clampDist+(0.002*(transformed.length()-clampDist)));
+            transformed = transformed.normalize().scale(clampDist+(0.002*(transformed.length()-clampDist)));
         }
 
         vertexCount++;
 
-        buffer.vertex((float) transformed.x, (float) transformed.y, (float) transformed.z);
+        buffer.addVertex(this.matrix, (float) transformed.x, (float) transformed.y, (float) transformed.z);
         return this;
     }
 
 
     public LazuliBufferBuilder color(float r, float g, float b, float a) {
-        this.buffer.color(
+        this.buffer.setColor(
                 (int) (r * 255),
                 (int) (g * 255),
                 (int) (b * 255),
@@ -255,20 +182,20 @@ public class LazuliBufferBuilder {
     }
 
     public LazuliBufferBuilder texture(float u, float v) {
-        buffer.texture(u, v);
+        buffer.setUv(u, v);
         lastU = u;
         lastV = v;
         return this;
     }
 
     public LazuliBufferBuilder overlay(int overlay) {
-        buffer.overlay(overlay);
+        buffer.setOverlay(overlay);
         lastOverlay = overlay;
         return this;
     }
 
     public LazuliBufferBuilder light(int light) {
-        buffer.light(light);
+        buffer.setLight(light);
         lastLight = light;
         return this;
     }
@@ -276,7 +203,7 @@ public class LazuliBufferBuilder {
     public LazuliBufferBuilder normal(float x, float y, float z) {
         Vector3f normal = new Vector3f(x, y, z);
         normal.rotate(renderSpace.rotation);
-        buffer.normal(normal.x, normal.y, normal.z);
+        buffer.setNormal(normal.x, normal.y, normal.z);
         return this;
     }
 
@@ -285,16 +212,16 @@ public class LazuliBufferBuilder {
         return this;
     }
 
-    public LazuliBufferBuilder normal(Vec3d n) {
+    public LazuliBufferBuilder normal(Vec3 n) {
         Vector3f normal = n.toVector3f();
         normal.rotate(renderSpace.rotation);
-        buffer.normal(normal.x, normal.y, normal.z);
+        buffer.setNormal(normal.x, normal.y, normal.z);
         return this;
     }
 
 
     public LazuliBufferBuilder addVertex(LazuliVertex v) {
-        Vec3d pos = v.getPos();
+        Vec3 pos = v.getPos();
 
         assert pos != null;
         vertex(pos);
@@ -337,7 +264,6 @@ public class LazuliBufferBuilder {
 
         normal(lastNormalX, lastNormalY, lastNormalZ);
 
-        this.buffer.next();
 
         return this;
     }
@@ -346,15 +272,15 @@ public class LazuliBufferBuilder {
         this.renderSpace = renderSpace;
     }
 
-    public void setRenderSpace(Vec3d displace, Quaternionf rotate) {
+    public void setRenderSpace(Vec3 displace, Quaternionf rotate) {
         this.renderSpace = new Transform3D(displace, rotate);
     }
 
-    public void setRenderSpace(Vec3d displace) {
+    public void setRenderSpace(Vec3 displace) {
         this.setRenderSpace(displace, new Quaternionf());
     }
     public void setRenderSpace(Quaternionf rotate) {
-        this.setRenderSpace(Vec3d.ZERO, rotate);
+        this.setRenderSpace(Vec3.ZERO, rotate);
     }
 
 
