@@ -5,14 +5,14 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import nishio.lazuli_lib.core.miscellaneous.LazuliClock;
-import nishio.lazuli_lib.core.registry.LazuliShaderRegistry;
-import nishio.lazuli_lib.core.world_rendering.LazuliVertex;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
+import nishio.lazuli_lib.core.shaders.LazuliUniformType;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -21,10 +21,14 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
     public Identifier fragmentId;
     public Boolean doFastReloading = true;
     protected final Identifier jsonId;
-    protected final VertexFormat vertexFormat;
+    public final VertexFormat vertexFormat;
     protected final List<String> samplers;
+    private LazuliDynamicGpuDataLayout uniformDataLayout = LazuliDynamicGpuDataLayout.empty();
+    private DynamicGpuDataStorageMapped<LazuliDynamicGpuDataLayout.LazuliDynamicGpuData> customUniforms;
     protected boolean hasTimeUniform = false;
     protected boolean hasTicksUniform = false;
+    private boolean registered = false;
+
 
     protected LazuliShaderTop(String namespace, String jsonPath, String fragmentPath, String vertexPath,
                               VertexFormat vertexFormat, List<String> samplers) {
@@ -76,11 +80,8 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
 
     public abstract T updateAutomaticUniforms();
 
-    public abstract T addDefaultUniforms();
-    //public abstract AbstractUniform getUniformByNameOrDummy(String name);
-
-    @Deprecated
     public T addSampler(String s){
+        if (registered) throw new IllegalStateException("You CAN NOT add samplers to a shader after it has been registered, OKAY? >:3");
         this.samplers.add(s);
         return self();
     }
@@ -133,5 +134,29 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
         shaderJson.add("uniforms", uniformJson);
 
         return shaderJson;
+    }
+
+    public T addUniform(String name, LazuliUniformType type) {
+        if (registered) throw new IllegalStateException("Cannot add uniforms when shader is already registered! >~< ");
+        this.uniformDataLayout.addUniform(name, type);
+        return (T) this;
+    }
+
+    public T register(){
+        if (registered) throw new IllegalStateException("Uhhh you should NOT be registering a shader twice OwO");
+        this.registered = true;
+        return (T) this;
+    }
+
+    public GpuBufferSlice writeUniforms(Map<String, Object> uniforms) {
+        if (this.customUniforms == null){
+            this.customUniforms = new DynamicGpuDataStorageMapped<>(
+                    "LazuliCustomUniforms",
+                    this.uniformDataLayout.size(),
+                    128,
+                    2
+            );
+        }
+        return this.customUniforms.writeData(this.uniformDataLayout.buildPacket(uniforms));
     }
 }

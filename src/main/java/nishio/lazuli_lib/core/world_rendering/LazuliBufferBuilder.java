@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.*;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import net.minecraft.client.Camera;
 import net.minecraft.world.phys.Vec3;
+import nishio.lazuli_lib.core.shaders.LazuliShader;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -12,6 +13,7 @@ import org.joml.Vector3f;
 public class LazuliBufferBuilder {
     private final PrimitiveTopology drawMode;
     private final VertexFormat vertexFormat;
+    final LazuliShader shader;
     private VertexConsumer buffer = null;
     private Transform3D renderSpace;
     private final boolean useCamera;
@@ -31,7 +33,7 @@ public class LazuliBufferBuilder {
 
     //===========================================[Bunch of overloaded builder methods]===========================================
 
-    public LazuliBufferBuilder(PrimitiveTopology drawMode, VertexFormat vertexFormat, Transform3D renderSpace, Camera camera, Matrix4fc matrix) {
+    public LazuliBufferBuilder(PrimitiveTopology drawMode, VertexFormat vertexFormat, Transform3D renderSpace, Camera camera, Matrix4fc matrix, LazuliShader shader) {
         this.renderSpace = renderSpace;
         this.useCamera = true;
         this.camera = camera;
@@ -39,6 +41,7 @@ public class LazuliBufferBuilder {
         this.drawMode = drawMode;
         this.vertexFormat = vertexFormat;
         buffer = LapisRenderer.getVertexConsumer(drawMode, vertexFormat);
+        this.shader = shader;
     }
 
     //====================================================[Done with them :D]====================================================
@@ -51,7 +54,7 @@ public class LazuliBufferBuilder {
         if (!isEmpty) {
             this.isEmpty = true;
             vertexCount = 0;
-            LapisRenderer.renderCurrentBuffer();
+            LapisRenderer.renderCurrentBuffer(this);
             this.buffer = LapisRenderer.getVertexConsumer(drawMode, vertexFormat);
         }
     }
@@ -60,7 +63,7 @@ public class LazuliBufferBuilder {
         if (!isEmpty) {
             this.isEmpty = true;
             vertexCount = 0;
-            LapisRenderer.renderCurrentBuffer();
+            LapisRenderer.renderCurrentBuffer(this);
             this.buffer = null;
         }
     }

@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderPassRenderCo
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelTerrainRenderContext;
 import net.minecraft.client.Camera;
 import net.minecraft.world.phys.Vec3;
+import nishio.lazuli_lib.core.shaders.LazuliShader;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
@@ -31,41 +32,16 @@ public record LazuliRenderContext(Matrix4f viewProjMatrix, LevelTerrainRenderCon
     }
 
     public LazuliBufferBuilder getLazuliBB(
-            PrimitiveTopology drawMode
+            PrimitiveTopology drawMode,
+            LazuliShader shader
     ) {
         return new LazuliBufferBuilder(
                 drawMode,
-                DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
+                shader.vertexFormat,
                 Transform3D.ZERO,
                 camera(),
-                getWorldRenderMatrix()
-        );
-    }
-
-    public LazuliBufferBuilder getLazuliBB(
-            PrimitiveTopology drawMode,
-            VertexFormat vertexFormat
-    ) {
-        return new LazuliBufferBuilder(
-                drawMode,
-                vertexFormat,
-                Transform3D.ZERO,
-                camera(),
-                getWorldRenderMatrix()
-        );
-    }
-
-    public LazuliBufferBuilder getLazuliBB(
-            PrimitiveTopology drawMode,
-            VertexFormat vertexFormat,
-            Transform3D renderSpace
-    ) {
-        return new LazuliBufferBuilder(
-                drawMode,
-                vertexFormat,
-                renderSpace,
-                camera(),
-                getWorldRenderMatrix()
+                getWorldRenderMatrix(),
+                shader
         );
     }
 }

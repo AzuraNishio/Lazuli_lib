@@ -1,6 +1,7 @@
 package nishio.lazuli_lib.internals.resources;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -85,8 +86,11 @@ public class LazuliResourceGenerator {
             s.reload(Minecraft.getInstance().getResourceManager());
         }
         Minecraft.getInstance().delayTextureReload();
-        //Minecraft.getInstance().setOverlay(null);
-        //Minecraft.getInstance().player.displayClientMessage(Component.nullToEmpty("§d Reloaded shaders!"), true);
+        Minecraft.getInstance().gui.setOverlay(null);
+//        if (RenderSystem.currentPipelineCache != null){
+//            RenderSystem.currentPipelineCache.clear();
+//        }
+        Minecraft.getInstance().player.sendOverlayMessage(Component.nullToEmpty("§d Reloaded shaders!"));
     }
     public static void initialize(){ //Register the new resources supplier
         var loader = FabricLoader.getInstance();

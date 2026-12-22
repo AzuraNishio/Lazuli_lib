@@ -79,11 +79,6 @@ public class LazuliRenderEvents {
 
         frameReady = false;
 
-        // Set render state to a friendly one
-//        LapisRenderer.disableCull();
-//        LapisRenderer.enableDepthTest();
-//        LapisRenderer.setShaderColor(1f, 1f, 1f, 1f);
-
         LazuliRenderContext renderContext =
                 new LazuliRenderContext(
                         new Matrix4f(viewMatrix),
@@ -94,9 +89,7 @@ public class LazuliRenderEvents {
         LazuliRenderContext.CTX = renderContext;
 
         for (LazuliRenderCallback callback : RENDER_CALLBACKS) {
-            LapisRenderer.setShaderColor(1f, 1f, 1f, 1f);
-            LapisRenderer.disableCull();
-            LapisRenderer.enableBlend();
+            LapisRenderer.cleanupRenderSystem();
             callback.render(renderContext);
         }
 

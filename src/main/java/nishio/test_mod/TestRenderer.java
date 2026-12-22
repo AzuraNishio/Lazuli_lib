@@ -33,12 +33,10 @@ public class TestRenderer {
 
 
         LazuliRenderEvents.registerRenderCallback((context) -> {
-            LazuliBufferBuilder bb =  context.getLazuliBB(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            LazuliBufferBuilder bb =  context.getLazuliBB(PrimitiveTopology.QUADS, TestModShaders.TEST);
             bb.setCamera(context.camera());
 
-            LapisRenderer.setCurrentShader(TestModShaders.TEST);
-            //LapisRenderer.setShader(GameRenderer.getPositionColorProgram());
-
+            LapisRenderer.setUniform("test", Math.sin(LazuliClock.lerpedSeconds()));
 
             // Displace all render space by 0, 80, 0
             bb.setRenderSpace(new Transform3D(new Vec3(0, 87, 0), new Quaternionf()));
@@ -71,9 +69,11 @@ public class TestRenderer {
 
                 bb.addVertex(v1b).addVertex(v2b).addVertex(v2t).addVertex(v1t); // z+ face
                 bb.addVertex(v3b).addVertex(v4b).addVertex(v4t).addVertex(v3t); // z- face}
+
+                bb.drawAndReset();
+
             }
             // Render BufferBuilder
-            bb.draw();
 
         });
     }

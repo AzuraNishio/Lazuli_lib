@@ -20,27 +20,17 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.phys.Vec2;
 
 public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferShader> {
-    private LazuliBlendMode blendMode;
     private LazuliTrueFramebufferShader processor;
 
-    public LazuliFramebufferShader(Identifier fragmentPath, Identifier vertexPath, LazuliBlendMode blendMode,
+    public LazuliFramebufferShader(Identifier fragmentPath, Identifier vertexPath,
                                    List<String> samplers) {
         super(fragmentPath, fragmentPath, vertexPath, DefaultVertexFormat.POSITION, samplers);
-        this.blendMode = blendMode;
-        this.samplers.add("InputColor");
-        this.samplers.add("InputDepth");
-    }
-
-    public LazuliFramebufferShader(Identifier fragmentPath, Identifier vertexPath, LazuliBlendMode blendMode) {
-        super(fragmentPath, fragmentPath, vertexPath, DefaultVertexFormat.POSITION, new ArrayList<>());
-        this.blendMode = blendMode;
         this.samplers.add("InputColor");
         this.samplers.add("InputDepth");
     }
 
     public LazuliFramebufferShader(Identifier fragmentPath, Identifier vertexPath) {
         super(fragmentPath, fragmentPath, vertexPath, DefaultVertexFormat.POSITION, new ArrayList<>());
-        this.blendMode = LazuliBlendMode.DEFAULT;
         this.samplers.add("InputColor");
         this.samplers.add("InputDepth");
     }
@@ -48,19 +38,12 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
 
     public LazuliFramebufferShader(Identifier fragmentPath) {
         super(fragmentPath, fragmentPath, Identifier.tryBuild(Lazuli_Lib.MOD_ID, "full_screen"), DefaultVertexFormat.POSITION, new ArrayList<>());
-        this.blendMode = LazuliBlendMode.DEFAULT;
         this.samplers.add("InputColor");
         this.samplers.add("InputDepth");
     }
 
     @Override
     public LazuliFramebufferShader updateAutomaticUniforms() {
-
-        return this;
-    }
-
-    @Override
-    public LazuliFramebufferShader addDefaultUniforms() {
 
         return this;
     }
@@ -109,11 +92,6 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
         return processor;
     }
 
-    public LazuliFramebufferShader setBlendMode(LazuliBlendMode mode){
-        this.blendMode = mode;
-        return this;
-    }
-
     public void renderToFramebuffer(float tickDelta, RenderTarget inBuffer, RenderTarget outBuffer) {
         getProgram().render(tickDelta, inBuffer, outBuffer);
     }
@@ -153,9 +131,9 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
         JsonObject shaderJson = super.toJson();
 
         JsonObject blendModeJson = new JsonObject();
-        blendModeJson.addProperty("func", blendMode.equation());
-        blendModeJson.addProperty("srcrgb", blendMode.src());
-        blendModeJson.addProperty("dstrgb", blendMode.dst());
+//        blendModeJson.addProperty("func", blendMode.equation());
+//        blendModeJson.addProperty("srcrgb", blendMode.src());
+//        blendModeJson.addProperty("dstrgb", blendMode.dst());
 
         shaderJson.add("blend", blendModeJson);
 

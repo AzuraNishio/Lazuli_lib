@@ -4,6 +4,7 @@ package nishio.test_mod;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
 import nishio.lazuli_lib.core.tools.LazuliShaderDevTools;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,4 +23,8 @@ public class TestModClient implements ClientModInitializer {
 
 		LazuliShaderDevTools.enableFastShaderReloading();
     }
+
+	public static Identifier id(String id){
+		return Identifier.fromNamespaceAndPath(MOD_ID, id);
+	}
 }

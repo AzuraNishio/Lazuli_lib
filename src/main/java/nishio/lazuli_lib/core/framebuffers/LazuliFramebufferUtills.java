@@ -6,7 +6,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import nishio.lazuli_lib.core.registry.LazuliShaderRegistry;
-import nishio.lazuli_lib.core.shaders.LazuliBlendMode;
 import nishio.lazuli_lib.core.shaders.LazuliFramebufferShader;
 import nishio.lazuli_lib.core.shaders.LazuliShader;
 import nishio.lazuli_lib.internals.Lazuli_Lib;
@@ -66,7 +65,7 @@ public class LazuliFramebufferUtills {
     public static void register() {
         copy = new LazuliFramebufferShader(
                 Identifier.tryBuild(Lazuli_Lib.MOD_ID, "raw_copy")
-        ).addDefaultUniforms().register();
+        ).register();
 
         copy.doFastReloading = false;
 

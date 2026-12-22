@@ -5,9 +5,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import nishio.lazuli_lib.core.events.LazuliRenderEvents;
 import nishio.lazuli_lib.core.registry.LazuliShaderRegistry;
-import nishio.lazuli_lib.core.shaders.LazuliBlendMode;
 import nishio.lazuli_lib.core.shaders.LazuliFramebufferShader;
 import nishio.lazuli_lib.core.shaders.LazuliShader;
+import nishio.lazuli_lib.core.shaders.LazuliUniformType;
 import nishio.lazuli_lib.core.tools.LazuliShaderDevTools;
 import nishio.lazuli_lib.core.warp.LazuliWarp;
 import nishio.lazuli_lib.core.warp.LazuliWarpDefaultTargets;
@@ -23,7 +23,7 @@ public class TestModShaders {
         LazuliShaderDevTools.enableFastShaderReloading();
         LazuliShaderDevTools.enableGlCompilerErrorMessages();
 
-        TEST = new LazuliShader(Identifier.fromNamespaceAndPath("test_mod", "test"), Identifier.fromNamespaceAndPath("test_mod", "test"), DefaultVertexFormat.POSITION_COLOR).register();
+        TEST = new LazuliShader(TestModClient.id("test"), TestModClient.id("test"), DefaultVertexFormat.POSITION_COLOR).addUniform("test", LazuliUniformType.FLOAT).register();
 
         LazuliShaderRegistry.close();
     }
