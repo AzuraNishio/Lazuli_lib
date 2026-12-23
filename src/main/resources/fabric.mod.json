@@ -19,7 +19,6 @@
 	"accessWidener": "lazuli_lib.accesswidener",
 	"entrypoints": {
 		"client": [
-			"nishio.lazuli_lib.internals.Lazuli_Lib_Client",
 			"nishio.test_mod.TestModClient"
 		],
 		"main": [
