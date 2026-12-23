@@ -23,7 +23,7 @@ public class TestModShaders {
         LazuliShaderDevTools.enableFastShaderReloading();
         LazuliShaderDevTools.enableGlCompilerErrorMessages();
 
-        TEST = new LazuliShader(TestModClient.id("test"), TestModClient.id("test"), DefaultVertexFormat.POSITION_COLOR).addUniform("test", LazuliUniformType.FLOAT).register();
+        TEST = new LazuliShader(TestModClient.id("test"), TestModClient.id("test"), DefaultVertexFormat.POSITION_COLOR).register();
 
         LazuliShaderRegistry.close();
     }

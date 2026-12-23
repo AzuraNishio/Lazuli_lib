@@ -1,15 +1,14 @@
 package nishio.lazuli_lib.internals.resources;
 
 import com.google.gson.JsonObject;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.repository.PackRepository;
 import nishio.lazuli_lib.internals.LazuliLog;
+import nishio.lazuli_lib.internals.LazuliShaderCompileError;
 import nishio.lazuli_lib.internals.LazuliShaderTop;
-import nishio.lazuli_lib.internals.compat.LazuliSodiumResourcePackCompat;
 import nishio.lazuli_lib.internals.stuff.LazuliFiles;
 import nishio.lazuli_lib.internals.warp.LazuliWarpManager;
 import org.apache.commons.io.FileUtils;
@@ -22,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import static net.fabricmc.fabric.impl.resource.pack.ModPackResourcesUtil.GSON;
@@ -32,13 +32,15 @@ public class LazuliResourceGenerator {
     private static final List<LazuliShaderTop<?>> shaders = new ArrayList<>();
     private static final Map<String, String> files = new HashMap<>();
 
-    private static void copyResourceToGenerated(Identifier id, String pathString, String extension, Path lazuliGen){
+    private static void copyShaderSourceToGenerated(Identifier id, String pathString, String extension, Path lazuliGen, LazuliShaderPreCompiler preCompiler, boolean write) throws LazuliShaderCompileError {
         String path = "assets/".concat(id.getNamespace()).concat(pathString).concat(id.getPath()).concat(extension);
-
+        Path PATH = null;
         // Get stream to the file, either from dev env file, or from game assets
         InputStream stream = null;
         if (FabricLoader.getInstance().isDevelopmentEnvironment()){
             stream = LazuliFiles.getFromDevEnv(path).orElse(null);
+            PATH = LazuliFiles.getDevEnvResourcePath(path);
+
         }
 
         if (stream == null) {
@@ -49,8 +51,10 @@ public class LazuliResourceGenerator {
         try (var reader = new BufferedReader(new InputStreamReader(stream))) {
             String content = reader.lines().collect(Collectors.joining("\n"));
             FileUtils.createParentDirectories(lazuliGen.resolve(path).toFile());
-
-            LazuliFiles.writeString(lazuliGen.resolve(path), content);
+            content = preCompiler.precompile(content, extension, id, PATH);
+            if (write){
+                LazuliFiles.writeString(lazuliGen.resolve(path), content);
+            }
 
         } catch (IOException e) {
             LazuliLog.Shaders.error("Failed to copy file %s".formatted(id.toString()));
@@ -58,21 +62,30 @@ public class LazuliResourceGenerator {
         }
     }
 
-    public static void generateShaderFiles(Path lazuliGen){
+    public static void generateShaderFiles(Path lazuliGen, Consumer<LazuliShaderCompileError> compileErrorConsumer){
         Set<Identifier> alreadyMovedFragment = new HashSet<>();
         Set<Identifier> alreadyMovedVertex = new HashSet<>();
         for (LazuliShaderTop<?> shader : shaders){
             if(shader.doFastReloading) {
-                // Copy .fsh file
-                if (!alreadyMovedFragment.contains(shader.fragmentId) && !(shader.fragmentId.getNamespace() == "minecraft" || shader.fragmentId.getNamespace() == "lazuli_lib")) {
-                    copyResourceToGenerated(shader.fragmentId, shader.basePath(), ".fsh", lazuliGen);
-                    alreadyMovedFragment.add(shader.fragmentId);
-                }
+                try {
+                    LazuliShaderPreCompiler preCompiler = new LazuliShaderPreCompiler(shader);
+                    // Copy .vsh file
+                    boolean doVertex = !alreadyMovedVertex.contains(shader.vertexId) && !(shader.vertexId.getNamespace() == "minecraft" || shader.vertexId.getNamespace() == "lazuli_lib");
+                    if (doVertex) {
+                        copyShaderSourceToGenerated(shader.vertexId, shader.basePath(), ".vsh", lazuliGen, preCompiler, true);
+                        alreadyMovedVertex.add(shader.vertexId);
+                    }
 
-                // Copy .vsh file
-                if (!alreadyMovedVertex.contains(shader.vertexId) && !(shader.vertexId.getNamespace() == "minecraft" || shader.vertexId.getNamespace() == "lazuli_lib")) {
-                    copyResourceToGenerated(shader.vertexId, shader.basePath(), ".vsh", lazuliGen);
-                    alreadyMovedVertex.add(shader.vertexId);
+                    // Copy .fsh file
+                    if (!alreadyMovedFragment.contains(shader.fragmentId) && !(shader.fragmentId.getNamespace() == "minecraft" || shader.fragmentId.getNamespace() == "lazuli_lib")) {
+                        if (!doVertex) {
+                            copyShaderSourceToGenerated(shader.vertexId, shader.basePath(), ".vsh", lazuliGen, preCompiler, false);
+                        }
+                        copyShaderSourceToGenerated(shader.fragmentId, shader.basePath(), ".fsh", lazuliGen, preCompiler, true);
+                        alreadyMovedFragment.add(shader.fragmentId);
+                    }
+                } catch (LazuliShaderCompileError e){
+                    compileErrorConsumer.accept(e);
                 }
             }
 
@@ -81,7 +94,19 @@ public class LazuliResourceGenerator {
         }
     }
     public static void reload(){ //Regenerate everything if needed
-        gen();
+        Path lazuli_gen_path = FabricLoader.getInstance().getGameDir().resolve("lazuli_gen/");
+        generateShaderFiles(lazuli_gen_path, (e) -> {
+            Minecraft.getInstance().player.sendSystemMessage(
+
+                    Component.literal("""
+                            §d[Lazuli Shaders]§l§e Failed to reload§n§f %s! §r
+                            %s
+                            """.formatted(e.shaderId,
+                            e.shaderCompileLog.replaceAll("(shader:\\d+:?\\d?)", "§n§6$1§r§c "))
+                    )
+            );
+        });
+
         for (LazuliShaderTop<?> s : shaders){
             s.reload(Minecraft.getInstance().getResourceManager());
         }
@@ -121,9 +146,9 @@ public class LazuliResourceGenerator {
             createMetadataAndLogo(lazuli_gen_path);
 
             // Generate files
-            LazuliWarpManager.generate();
-            LazuliWarpManager.WriteWarpShaders(lazuli_gen_path);
-            generateShaderFiles(lazuli_gen_path);
+            //LazuliWarpManager.generate();
+            //LazuliWarpManager.WriteWarpShaders(lazuli_gen_path);
+            generateShaderFiles(lazuli_gen_path, (e) -> {throw e;});
 
 
         } catch (IOException ignored) {}
@@ -134,7 +159,10 @@ public class LazuliResourceGenerator {
 
         JsonObject meta = new JsonObject();
         JsonObject packmetadata = new JsonObject();
-        packmetadata.addProperty("pack_format", 15);
+
+        packmetadata.addProperty("min_format", 104);
+        packmetadata.addProperty("max_format", 104);
+
         packmetadata.addProperty("description", "Lazuli resources uwu");
         meta.add("pack", packmetadata);
 

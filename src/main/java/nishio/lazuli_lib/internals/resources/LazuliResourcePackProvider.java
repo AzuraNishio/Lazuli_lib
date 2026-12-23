@@ -12,6 +12,7 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.repository.RepositorySource;
 import nishio.lazuli_lib.internals.Lazuli_Lib_Client;
+import org.jspecify.annotations.NonNull;
 
 import java.nio.file.Path;
 import java.util.Optional;
@@ -34,14 +35,14 @@ public class LazuliResourcePackProvider implements RepositorySource {
         return new Pack.ResourcesSupplier() {
 
             @Override
-            public PackMetadataResources openMetadata(PackLocationInfo location) {
+            public @NonNull PackMetadataResources openMetadata(@NonNull PackLocationInfo location) {
                 return new PathPackResources(location, lazuliGenPath);
             }
 
             @Override
-            public Stream<PackResources> openResources(
-                    PackLocationInfo location,
-                    Pack.Metadata metadata
+            public @NonNull Stream<PackResources> openResources(
+                    @NonNull PackLocationInfo location,
+                    Pack.@NonNull Metadata metadata
             ) {
                 return Stream.of(
                         new PathPackResources(location, lazuliGenPath)
@@ -51,17 +52,19 @@ public class LazuliResourcePackProvider implements RepositorySource {
     }
 
     @Override
-    public void loadPacks(Consumer<Pack> profileAdder) {
+    public void loadPacks(@NonNull Consumer<Pack> profileAdder) {
         PackLocationInfo location = new PackLocationInfo(
-                "lazuli_generated",
+                "lazuli_gen",
                 Component.literal("Lazuli resource packs!"),
                 PackSource.BUILT_IN,
                 Optional.empty()
         );
 
+        var supplier = createResourcesSupplier();
+
         Pack profile = Pack.readMetaAndCreate(
                 location,
-                createResourcesSupplier(),
+                supplier,
                 PackType.CLIENT_RESOURCES,
                 new PackSelectionConfig(
                         true,
@@ -69,6 +72,7 @@ public class LazuliResourcePackProvider implements RepositorySource {
                         true
                 )
         );
+
 
         if (profile != null) {
             profileAdder.accept(profile);

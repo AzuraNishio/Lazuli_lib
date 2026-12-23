@@ -16,6 +16,8 @@ public class LazuliRegexPatterns {
             "(?<=uniform )(?!sampler2D)(\\w+) (\\w+)",
             Pattern.MULTILINE);
 
+
+
     public static Pattern WARP_SAMPLER_REGEX = Pattern.compile(
             "(?<=uniform sampler2D )(\\w+)",
             Pattern.MULTILINE

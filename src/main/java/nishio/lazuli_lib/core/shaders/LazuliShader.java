@@ -45,11 +45,6 @@ public class LazuliShader extends LazuliShaderTop<LazuliShader> {
 
 
     @Override
-    public void minecraftRegister() {
-
-    }
-
-    @Override
     public void reload(ResourceManager resourceManager) {
 
     }
@@ -83,8 +78,6 @@ public class LazuliShader extends LazuliShaderTop<LazuliShader> {
 
                 // Note that this simply does not matter at all
                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
-
-                .withDepthStencilState(DepthStencilState.DEFAULT)
                 .withColorTargetState(new ColorTargetState(this.blendMode))
 
                 .buildSnippet();

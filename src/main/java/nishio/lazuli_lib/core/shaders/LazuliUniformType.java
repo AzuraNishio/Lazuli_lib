@@ -58,4 +58,16 @@ public enum LazuliUniformType {
     public Object defaultValue() {
         return defaultValue;
     }
+
+    public static LazuliUniformType fromGlslString(String s){
+        switch (s){
+            case "float": return LazuliUniformType.FLOAT;
+            case "int": return LazuliUniformType.INT;
+            case "vec2": return LazuliUniformType.VEC2;
+            case "vec3": return LazuliUniformType.VEC3;
+            case "vec4": return LazuliUniformType.VEC4;
+            case "mat4": return LazuliUniformType.MAT4;
+            default: return null;
+        }
+    }
 }

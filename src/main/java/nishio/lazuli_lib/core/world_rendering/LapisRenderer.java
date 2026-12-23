@@ -23,7 +23,7 @@ import java.util.Map;
 
 public class LapisRenderer {
     static boolean cull = false;
-    static boolean depth_test = false;
+    static boolean depth_test = true;
     static Map<Integer, Identifier> textures = new HashMap<>();
     static Map<String, Object> uniforms = new HashMap<>();
     static float shaderR = 1f, shaderG = 1f, shaderB = 1f, shaderA = 1f;
@@ -97,7 +97,10 @@ public class LapisRenderer {
     public static void setUniform(String name, double a, double b) {uniforms.put(name, new Vector2f((float) a, (float) b));}
 
     public static FixedRenderState getRenderState(){
-        return new FixedRenderState(cull, depth_test);
+        return new FixedRenderState(
+                cull,
+                depth_test
+        );
     }
 
 
@@ -118,7 +121,6 @@ public class LapisRenderer {
                 shaderB,
                 shaderA
         ));
-        uniforms.clear();
     }
 
     public static void runRenderCalls(LevelTranslucentRenderContext context){
@@ -150,8 +152,6 @@ public class LapisRenderer {
                 RenderSystem.bindDefaultUniforms(renderPass);
                 renderPass.setUniform("DynamicTransforms", dynamicTransforms);
 
-
-                //call.shader.write(byteBuffer, call.uniforms);
                 renderPass.setUniform("LazuliCustomUniforms", call.shader.writeUniforms(call.uniforms));
 
                 // Bind texture if applicable:
@@ -162,15 +162,11 @@ public class LapisRenderer {
                 renderPass.setIndexBuffer(info.indexBuffer(), info.indexType());
 
 
-                // Uniform stuff
-                var encoder = RenderSystem.getDevice().createCommandEncoder();
-
-
-
-
                 // The base vertex is the starting index when we copied the data into the vertex buffer divided by vertex size
                 renderPass.drawIndexed(info.indexCount(), 1, info.firstIndex(), info.baseVertex(), 0);
+
             } finally {
+                call.shader.closeUniforms();
                 renderPass.popDebugGroup();
             }
         }

@@ -3,3 +3,4 @@ accessWidener v2 official
 accessible field com/mojang/blaze3d/systems/RenderSystem currentPipelineCache Lcom/mojang/blaze3d/pipeline/PipelineCache;
 accessible field net/minecraft/server/packs/repository/PackRepository sources Ljava/util/Set;
 mutable field net/minecraft/server/packs/repository/PackRepository sources Ljava/util/Set;
+accessible method net/minecraft/server/packs/PathPackResources topPackDir (Lnet/minecraft/server/packs/PackType;)Ljava/nio/file/Path;

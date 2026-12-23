@@ -86,7 +86,9 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
         return self();
     }
 
-    public abstract void minecraftRegister();
+    public void minecraftRegister(){
+        this.registered = true;
+    };
 
     public Identifier vertexId() { return vertexId; }
     public Identifier jsonId() { return jsonId; }
@@ -144,7 +146,6 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
 
     public T register(){
         if (registered) throw new IllegalStateException("Uhhh you should NOT be registering a shader twice OwO");
-        this.registered = true;
         return (T) this;
     }
 
@@ -154,9 +155,28 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
                     "LazuliCustomUniforms",
                     this.uniformDataLayout.size(),
                     128,
-                    2
+                    3
             );
         }
         return this.customUniforms.writeData(this.uniformDataLayout.buildPacket(uniforms));
     }
+
+    public boolean isRegistered() {
+        return registered;
+    }
+
+    public boolean uniformExists(String uniform) {
+        return this.uniformDataLayout.uniforms().containsKey(uniform);
+    }
+
+    public List<String> getUniforms() {
+        return this.uniformDataLayout.uniform_order();
+    }
+
+    public LazuliUniformType getUniformType(String name) {
+        return this.uniformDataLayout.uniforms().get(name);
+    }
+
+    public void closeUniforms(){
+    };
 }

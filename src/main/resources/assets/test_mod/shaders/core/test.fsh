@@ -1,32 +1,31 @@
 #version 330
-#extension GL_ARB_separate_shader_objects : require
 
-layout(std140) uniform DynamicTransforms {
-    mat4 ModelViewMat;
-    mat4 TextureMat;
-    vec4 ColorModulator;
-    vec3 ModelOffset;
-};
+uniform vec4 ColorModulator;
+uniform float test;
 
-layout(std140) uniform LazuliCustomUniforms {
-    float test;
-};
-
-
-layout(location = 0) in vec4 vertexColor;
-layout(location = 0) out vec4 fragColor;
+in vec4 vertexColor;
+out vec4 fragColor;
 
 void main() {
     vec4 color = vertexColor;
     if (color.a == 0.0) {
-    discard;
+        discard;
     }
 
-    color *= ColorModulator;
-    //color.rgb = 0.03 / abs(sin(color.rgb * 50.0));
+    //color *= ColorModulator;
+
+    vec3 borders = 1.0 - fract(abs(2.0 * (color.rgb - 0.5)));
+    float border = min(borders.r, min(borders.g, borders.b));
+
+    color.rgba += (color.a - 0.3) * 0.2;
+    color.rgba *= vec4(0.5, 0.5, 0.5, 0.0) + 0.1 / border;
+    color.rgba -= (color.a - 0.3) * 0.2;
+
     //color.b = 0.0;
-    color.a;
 
-    fragColor = color * (0.5 + test); //sin(color * 5.0);
+    fragColor = color * (1.1 + test); //sin(color * 5.0);
 
+    if (fragColor.a == 0.0) {
+        discard;
+    }
 }
