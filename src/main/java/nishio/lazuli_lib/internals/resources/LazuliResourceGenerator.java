@@ -70,14 +70,14 @@ public class LazuliResourceGenerator {
                 try {
                     LazuliShaderPreCompiler preCompiler = new LazuliShaderPreCompiler(shader);
                     // Copy .vsh file
-                    boolean doVertex = !alreadyMovedVertex.contains(shader.vertexId) && !(shader.vertexId.getNamespace() == "minecraft" || shader.vertexId.getNamespace() == "lazuli_lib");
+                    boolean doVertex = !alreadyMovedVertex.contains(shader.vertexId) && !shader.vertexId.getNamespace().equals("minecraft");
                     if (doVertex) {
                         copyShaderSourceToGenerated(shader.vertexId, shader.basePath(), ".vsh", lazuliGen, preCompiler, true);
                         alreadyMovedVertex.add(shader.vertexId);
                     }
 
                     // Copy .fsh file
-                    if (!alreadyMovedFragment.contains(shader.fragmentId) && !(shader.fragmentId.getNamespace() == "minecraft" || shader.fragmentId.getNamespace() == "lazuli_lib")) {
+                    if (!alreadyMovedFragment.contains(shader.fragmentId) && !shader.fragmentId.getNamespace().equals("minecraft")) {
                         if (!doVertex) {
                             copyShaderSourceToGenerated(shader.vertexId, shader.basePath(), ".vsh", lazuliGen, preCompiler, false);
                         }

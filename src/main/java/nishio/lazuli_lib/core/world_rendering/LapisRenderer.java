@@ -4,17 +4,26 @@ package nishio.lazuli_lib.core.world_rendering;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelTranslucentRenderContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import nishio.lazuli_lib.core.shaders.LazuliShader;
+import nishio.lazuli_lib.internals.Lazuli_Lib;
+import nishio.lazuli_lib.internals.Lazuli_Lib_Client;
 import org.joml.*;
 import org.jspecify.annotations.NonNull;
+import org.lwjgl.util.spvc.SpvcCombinedImageSampler;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,9 +31,10 @@ import java.util.List;
 import java.util.Map;
 
 public class LapisRenderer {
+    private static final TextureHandle DEFAULT_TEXTURE = Minecraft.getInstance().getTextureManager().getTexture(Lazuli_Lib.id("shaders/missing_texture.png"));
     static boolean cull = false;
     static boolean depth_test = true;
-    static Map<Integer, Identifier> textures = new HashMap<>();
+    static Map<String, TextureHandle> textures = new HashMap<>();
     static Map<String, Object> uniforms = new HashMap<>();
     static float shaderR = 1f, shaderG = 1f, shaderB = 1f, shaderA = 1f;
     public static final StagedVertexBuffer STAGED_BUFFER_INSTANCE = new StagedVertexBuffer(() -> "Lazuli Buffer", RenderType.BIG_BUFFER_SIZE);
@@ -45,7 +55,7 @@ public class LapisRenderer {
             StagedVertexBuffer.Draw draw,
             FixedRenderState state,
             Map<String, Object> uniforms,
-            Map<Integer, Identifier> textures,
+            Map<String, TextureHandle> textures,
             LazuliShader shader,
             float shaderR,
             float shaderG,
@@ -54,11 +64,14 @@ public class LapisRenderer {
     ){ }
 
     // Render state setters
-    public static void setShaderTexture(int slot, Identifier texture) {
-        textures.put(slot, texture);
+    public static void setShaderTexture(String sampler, Identifier textureId) {
+        var texture = Minecraft.getInstance().getTextureManager().getTexture(textureId);
+
+        textures.put(sampler, texture);
     }
 
     public static void setShaderColor(float r, float g, float b, float a) {shaderR = r; shaderG = g; shaderB = b; shaderA = a;}
+    public static void setShaderColor(double r, double g, double b, double a) {shaderR = (float) r; shaderG = (float) g; shaderB = (float) b; shaderA = (float) a;}
 
     public static void enableCull() {
         cull = true;
@@ -79,6 +92,7 @@ public class LapisRenderer {
         LapisRenderer.enableDepthTest();
         LapisRenderer.disableCull();
         uniforms.clear();
+        textures.clear();
     }
 
     public static void setUniform(String name, float value) {uniforms.put(name, value);}
@@ -152,12 +166,14 @@ public class LapisRenderer {
                 RenderSystem.bindDefaultUniforms(renderPass);
                 renderPass.setUniform("DynamicTransforms", dynamicTransforms);
 
-                renderPass.setUniform("LazuliCustomUniforms", call.shader.writeUniforms(call.uniforms));
+                if (call.shader.hasUniforms()) {
+                    renderPass.setUniform("LazuliCustomUniforms", call.shader.writeUniforms(call.uniforms));
+                }
 
-                // Bind texture if applicable:
-                // Sampler0 is used for texture inputs in vertices
-                // renderPass.setUniform("Sampler0", draw.textureSetup.texure0(), draw.textureSetup.sampler0());
-
+                for (String sampler : call.shader.getSamplers()) {
+                    var texture = call.textures.getOrDefault(sampler, DEFAULT_TEXTURE);
+                    renderPass.setUniform(sampler, texture.textureView(), texture.sampler());
+                }
                 renderPass.setVertexBuffer(0, info.vertexBuffer().slice());
                 renderPass.setIndexBuffer(info.indexBuffer(), info.indexType());
 

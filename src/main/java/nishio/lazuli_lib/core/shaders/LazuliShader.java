@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import nishio.lazuli_lib.core.world_rendering.LapisRenderer;
+import nishio.lazuli_lib.internals.LazuliLog;
 import nishio.lazuli_lib.internals.LazuliShaderTop;
 import nishio.lazuli_lib.internals.resources.LazuliResourceGenerator;
 
@@ -48,41 +49,49 @@ public class LazuliShader extends LazuliShaderTop<LazuliShader> {
     public void reload(ResourceManager resourceManager) {
 
     }
+    @Override
+    public void minecraftRegister(){
+        super.minecraftRegister();
+
+        // Build BindGroupLayout
+        var builder = BindGroupLayout.builder();
+
+        if (this.hasUniforms()) {
+            // UNIFORM_BUFFER is used to pass floats, vec3, yada yada...
+            builder = builder.withUniform("LazuliCustomUniforms", UniformType.UNIFORM_BUFFER);
+        }
+
+
+        CUSTOM_UNIFORMS_GROUP = builder.build();
+
+        var snippet_builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                // Basic uniforms for world rendering
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                .withFragmentShader(this.fragmentId.withPrefix("core/"))
+                .withVertexShader(this.vertexId.withPrefix("core/"))
+                .withVertexBinding(0, vertexFormat)
+
+                // Note that this simply does not matter at all
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                .withColorTargetState(new ColorTargetState(this.blendMode));
+
+
+        if (this.hasUniforms()){
+            snippet_builder = snippet_builder.withBindGroupLayout(CUSTOM_UNIFORMS_GROUP);
+        }
+
+        for (String sampler : this.samplers){
+            snippet_builder = snippet_builder.withBindGroupLayout(BindGroupLayout.builder().withUniform(sampler, UniformType.COMBINED_IMAGE_SAMPLER).build());
+        }
+
+        this.programSnippet = snippet_builder.buildSnippet();
+    }
+
 
     @Override
     public LazuliShader register(){
         super.register();
-
-        // Build BindGroupLayout
-        var builder = BindGroupLayout.builder()
-                // UNIFORM_BUFFER is used to pass floats, vec3, yada yada...
-                .withUniform("LazuliCustomUniforms", UniformType.UNIFORM_BUFFER);
-
-        for (String sampler : this.samplers){
-            builder = builder.withUniform(sampler, UniformType.COMBINED_IMAGE_SAMPLER);
-        }
-
-        CUSTOM_UNIFORMS_GROUP = builder.build();
-
-        this.programSnippet = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
-                // Basic uniforms for world rendering
-                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-                .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
-
-                // Custom  uniforms and shaders
-                .withBindGroupLayout(CUSTOM_UNIFORMS_GROUP)
-
-                .withFragmentShader(this.fragmentId.withPrefix("core/"))
-                .withVertexShader(this.vertexId.withPrefix("core/"))
-			    .withVertexBinding(0, vertexFormat)
-
-                // Note that this simply does not matter at all
-                .withPrimitiveTopology(PrimitiveTopology.QUADS)
-                .withColorTargetState(new ColorTargetState(this.blendMode))
-
-                .buildSnippet();
-
-
 
         LazuliResourceGenerator.registerShader(this);
         return this;

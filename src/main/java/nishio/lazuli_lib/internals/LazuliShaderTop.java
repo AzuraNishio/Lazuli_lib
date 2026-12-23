@@ -28,6 +28,7 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
     protected boolean hasTimeUniform = false;
     protected boolean hasTicksUniform = false;
     private boolean registered = false;
+    private boolean hasUniforms = false;
 
 
     protected LazuliShaderTop(String namespace, String jsonPath, String fragmentPath, String vertexPath,
@@ -140,12 +141,18 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
 
     public T addUniform(String name, LazuliUniformType type) {
         if (registered) throw new IllegalStateException("Cannot add uniforms when shader is already registered! >~< ");
+        hasUniforms = true;
         this.uniformDataLayout.addUniform(name, type);
         return (T) this;
     }
 
+    public boolean hasUniforms(){
+        return this.hasUniforms;
+    }
+
     public T register(){
         if (registered) throw new IllegalStateException("Uhhh you should NOT be registering a shader twice OwO");
+
         return (T) this;
     }
 
@@ -179,4 +186,12 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
 
     public void closeUniforms(){
     };
+
+    public boolean hasSampler(String uniformName) {
+        return this.samplers.contains(uniformName);
+    }
+
+    public List<String> getSamplers() {
+        return this.samplers;
+    }
 }

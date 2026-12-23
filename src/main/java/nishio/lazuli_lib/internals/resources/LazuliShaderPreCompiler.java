@@ -31,8 +31,8 @@ public class LazuliShaderPreCompiler {
             \n
             layout(std140) uniform DynamicTransforms {
                 mat4 ModelViewMat;
-                vec4 ColorModulator;
                 mat4 TextureMat;
+                vec4 ColorModulator;
                 vec3 ModelOffset;
             };
             \n
@@ -143,6 +143,12 @@ public class LazuliShaderPreCompiler {
             String typeName = matcher.group(2);
             //LazuliLog.Shaders.info("doing stuff to %s".formatted(uniformName));
 
+            if (" sampler2D ".contains(typeName)){
+                if (!shader.isRegistered() && !shader.hasSampler(uniformName)) {
+                    shader.addSampler(uniformName);
+                }
+                continue;
+            }
 
             if (dynamicTransforms.contains(uniformName.concat(";"))){
                 useDynamicUniforms = true;

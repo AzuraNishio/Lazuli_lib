@@ -121,7 +121,7 @@ public class LazuliFramebufferShader extends LazuliShaderTop<LazuliFramebufferSh
     }
 
     public LazuliFramebufferShader setSampler(String sampler, Identifier texture) {
-        LapisRenderer.setShaderTexture(samplers.indexOf(sampler), texture);
+        //LapisRenderer.setShaderTexture(samplers.indexOf(sampler), texture);
         return this;
     }
 
