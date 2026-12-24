@@ -98,9 +98,17 @@ public class LazuliRenderEvents {
     }
 
     private static void postRender(LevelRenderPassRenderContext context) {
+        context.renderPass().close();
+
+        LazuliRenderContext renderContext =
+                new LazuliRenderContext(
+                        new Matrix4f(viewMatrix),
+                        context,
+                        tickDelta
+                );
+
         for (LazuliPostCallback callback : POST_CALLBACKS) {
-            //TODO figure post processing later
-            //callback.post(null, new Matrix4f(viewMatrix), tickDelta);
+            callback.post(renderContext);
         }
     }
 

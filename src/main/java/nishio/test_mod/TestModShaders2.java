@@ -9,7 +9,7 @@ public class TestModShaders2 {
     public static void register(){
         OUTLINE = new LazuliFramebufferShader(Identifier.fromNamespaceAndPath("test_mod", "outline_demo")).register();
 
-        LazuliRenderEvents.registerPostCallback((a, b, c) ->{
+        LazuliRenderEvents.registerPostCallback((ctx) ->{
             OUTLINE.renderToScreen();
         });
     }

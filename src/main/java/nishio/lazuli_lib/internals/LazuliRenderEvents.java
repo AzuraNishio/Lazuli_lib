@@ -23,7 +23,7 @@ public class LazuliRenderEvents {
 
     @FunctionalInterface
     public interface LazuliPostCallback {
-        void post(LevelRenderPassRenderContext context, Matrix4f viewProjectionMatrix, float tickDelta);
+        void post(LazuliRenderContext context);
     }
 
 

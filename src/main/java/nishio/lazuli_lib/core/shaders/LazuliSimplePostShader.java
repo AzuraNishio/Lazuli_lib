@@ -15,9 +15,14 @@ import net.minecraft.client.renderer.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.phys.Vec3;
 import nishio.lazuli_lib.internals.LazuliShaderTop;
 import nishio.lazuli_lib.internals.Lazuli_Lib;
 import nishio.lazuli_lib.internals.resources.LazuliResourceGenerator;
+import org.joml.Matrix4f;
+import org.joml.Vector2f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -257,4 +262,20 @@ public class LazuliSimplePostShader extends LazuliShaderTop<LazuliSimplePostShad
         postChain.addToFrame(frame, mainTarget.width, mainTarget.height, targets);
         frame.execute(gameRenderer.resourcePool);
     }
+
+    public void setUniform(String name, float value) {uniforms.put(name, value);}
+    public void setUniform(String name, double value) {uniforms.put(name, (float) value);}
+    public void setUniform(String name, int value) {uniforms.put(name, value);}
+    public void setUniform(String name, Matrix4f value) {uniforms.put(name, value);}
+    public void setUniform(String name, Vector4f value) {uniforms.put(name, value);}
+    public void setUniform(String name, float a, float b, float c, float d) {uniforms.put(name, new Vector4f(a, b, c, d));}
+    public void setUniform(String name, double a, double b, double c, double d) {uniforms.put(name, new Vector4f((float) a, (float) b, (float) c, (float) d));}
+    public void setUniform(String name, Vector3f value) {uniforms.put(name, value);}
+    public void setUniform(String name, Vec3 value) {uniforms.put(name, value.toVector3f());}
+    public void setUniform(String name, float a, float b, float c) {uniforms.put(name, new Vector3f(a, b, c));}
+    public void setUniform(String name, double a, double b, double c) {uniforms.put(name, new Vector3f((float) a, (float) b, (float) c));}
+    public void setUniform(String name, Vector2f value) {uniforms.put(name, value);}
+    public void setUniform(String name, float a, float b) {uniforms.put(name, new Vector2f(a, b));}
+    public void setUniform(String name, double a, double b) {uniforms.put(name, new Vector2f((float) a, (float) b));}
+
 }

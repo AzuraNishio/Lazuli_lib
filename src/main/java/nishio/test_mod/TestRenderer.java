@@ -234,11 +234,7 @@ public class TestRenderer {
 
         });
 
-        LevelRenderEvents.END_MAIN.register((a) -> {
-
-            a.renderPass().close();
-
-
+        LazuliRenderEvents.registerPostCallback(ctx -> {
             TestModShaders.TEST_PASS.uniforms.put("flash", (float) Math.sin(LazuliClock.lerpedSeconds() * 6.0) + 1f);
 
             TestModShaders.TEST_PASS.render();
