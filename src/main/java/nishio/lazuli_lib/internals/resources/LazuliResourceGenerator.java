@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.repository.PackRepository;
+import nishio.lazuli_lib.core.shaders.LazuliSimplePostShader;
 import nishio.lazuli_lib.internals.LazuliLog;
 import nishio.lazuli_lib.internals.LazuliShaderCompileError;
 import nishio.lazuli_lib.internals.LazuliShaderTop;
@@ -70,20 +71,29 @@ public class LazuliResourceGenerator {
                 try {
                     LazuliShaderPreCompiler preCompiler = new LazuliShaderPreCompiler(shader);
                     // Copy .vsh file
-                    boolean doVertex = !alreadyMovedVertex.contains(shader.vertexId) && !shader.vertexId.getNamespace().equals("minecraft");
+                    boolean doVertex = !alreadyMovedVertex.contains(shader.vertexId.withPrefix(shader.basePath())) && !shader.vertexId.getNamespace().equals("minecraft");
                     if (doVertex) {
                         copyShaderSourceToGenerated(shader.vertexId, shader.basePath(), ".vsh", lazuliGen, preCompiler, true);
-                        alreadyMovedVertex.add(shader.vertexId);
+                        alreadyMovedVertex.add(shader.vertexId.withPrefix(shader.basePath()));
                     }
 
                     // Copy .fsh file
-                    if (!alreadyMovedFragment.contains(shader.fragmentId) && !shader.fragmentId.getNamespace().equals("minecraft")) {
+                    if (!alreadyMovedFragment.contains(shader.fragmentId.withPrefix(shader.basePath())) && !shader.fragmentId.getNamespace().equals("minecraft")) {
                         if (!doVertex) {
                             copyShaderSourceToGenerated(shader.vertexId, shader.basePath(), ".vsh", lazuliGen, preCompiler, false);
                         }
                         copyShaderSourceToGenerated(shader.fragmentId, shader.basePath(), ".fsh", lazuliGen, preCompiler, true);
-                        alreadyMovedFragment.add(shader.fragmentId);
+                        alreadyMovedFragment.add(shader.fragmentId.withPrefix(shader.basePath()));
                     }
+
+                    // Generate json file
+                    if (shader instanceof LazuliSimplePostShader pos) {
+                        try {
+                            LazuliFiles.writeJson(shader.toJson(), lazuliGen.resolve("assets").resolve("minecraft").resolve("post_effect").resolve(shader.jsonId().getNamespace()).resolve(shader.jsonId().getPath().concat(".json")));
+                        } catch (IOException ignored) {
+                        }
+                    }
+
                 } catch (LazuliShaderCompileError e){
                     compileErrorConsumer.accept(e);
                 }

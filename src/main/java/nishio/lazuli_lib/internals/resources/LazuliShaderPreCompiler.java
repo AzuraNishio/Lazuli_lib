@@ -27,6 +27,7 @@ public class LazuliShaderPreCompiler {
     Map<String, LazuliUniformType> uniforms = new HashMap<>();
     boolean useDynamicUniforms = false;
     boolean useProjectionUniform = false;
+    boolean useSamplerInfo = false;
     static String dynamicTransforms = """
             \n
             layout(std140) uniform DynamicTransforms {
@@ -43,6 +44,13 @@ public class LazuliShaderPreCompiler {
                 mat4 ProjMat;
             };
             \n
+            """;
+
+    static String samplerInfo = """
+            layout(std140) uniform SamplerInfo {
+                vec2 OutSize;
+                vec2 InSize;
+            };
             """;
 
     public LazuliShaderPreCompiler(LazuliShaderTop shader){
@@ -85,8 +93,10 @@ public class LazuliShaderPreCompiler {
         boolean isVertex = extension.equals(".vsh");
         List<String> inputLocations = isVertex? vertexInputLocations : vertexOutputLocations;
 
-        String shaderLog = validateGlsl(source, isVertex);
-
+        String shaderLog = "";
+        if (!source.contains("skipCompileCheck")) {
+             shaderLog = validateGlsl(source, isVertex);
+        }
         if (!shaderLog.isEmpty()) throw new LazuliShaderCompileError(shaderLog, absolutePath, id.withSuffix(extension));
 
 
@@ -137,7 +147,7 @@ public class LazuliShaderPreCompiler {
         matcher = Pattern.compile("[;\\n][\\n|\\s]*(uniform)\\s+(\\w+)\\s+(\\w+)[\\n|\\s]*;", Pattern.MULTILINE)
                 .matcher(builder);
 
-
+        List<String> uniforms = new ArrayList<>();
         while (matcher.find()){
             String uniformName = matcher.group(3);
             String typeName = matcher.group(2);
@@ -154,11 +164,14 @@ public class LazuliShaderPreCompiler {
                 useDynamicUniforms = true;
             } else if (projection.contains(uniformName.concat(";"))){
                 useProjectionUniform = true;
+            } else if (samplerInfo.contains(uniformName.concat(";"))){
+                useSamplerInfo = true;
             } else {
                 if (!shader.isRegistered() && !shader.uniformExists(uniformName)) {
                     //LazuliLog.Shaders.info("adding %s".formatted(uniformName));
 
                     shader.addUniform(uniformName, LazuliUniformType.fromGlslString(typeName));
+                    uniforms.add(uniformName);
                 }
             }
 
@@ -175,20 +188,27 @@ public class LazuliShaderPreCompiler {
             builder.insert(builder.indexOf("\n") + 1, projection);
         }
 
-        if (!shader.getUniforms().isEmpty()){
-            String customUniformsString = "";
-            for (var o : shader.getUniforms()){
-                String name = (String) o;
-                LazuliUniformType type = shader.getUniformType(name);
-                customUniformsString = customUniformsString.concat("\n\t%s %s;".formatted(type.name().toLowerCase(), name));
-            }
+        if (useSamplerInfo){
+            builder.insert(builder.indexOf("\n") + 1, projection);
+        }
 
-            builder.insert(builder.indexOf("\n") + 1, """
-            \n
-            layout(std140) uniform LazuliCustomUniforms {%s
-            };
-            \n
-            """.formatted(customUniformsString));
+        if (!isVertex || !uniforms.isEmpty()) {
+            if (!shader.getUniforms().isEmpty()) {
+                String customUniformsString = "";
+                for (var o : shader.getUniforms()) {
+                    String name = (String) o;
+                    if (isVertex && !uniforms.contains(name)) continue;
+                    LazuliUniformType type = shader.getUniformType(name);
+                    customUniformsString = customUniformsString.concat("\n\t%s %s;".formatted(type.name().toLowerCase(), name));
+                }
+
+                builder.insert(builder.indexOf("\n") + 1, """
+                        \n
+                        layout(std140) uniform LazuliCustomUniforms {%s
+                        };
+                        \n
+                        """.formatted(customUniformsString));
+            }
         }
 
         // Insert GL_ARB_separate_shader_objects extension if missing

@@ -1,9 +1,25 @@
 package nishio.test_mod;
 /** Renderer utility for the test mod. */
 
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.Sets;
+import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.UniformType;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.texture.TextureHandle;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import nishio.lazuli_lib.core.shaders.LazuliDefaultShaders;
 import nishio.lazuli_lib.core.world_rendering.LapisRenderer;
@@ -15,7 +31,10 @@ import nishio.lazuli_lib.core.world_rendering.Transform3D;
 import nishio.lazuli_lib.internals.Lazuli_Lib;
 import org.joml.Quaternionf;
 
-import java.util.Random;
+import java.nio.ByteBuffer;
+import java.util.*;
+
+import static net.minecraft.client.renderer.PostChain.MAIN_TARGET_ID;
 
 public class TestRenderer {
     static Vec3 head = new Vec3(0, 100, 340);
@@ -30,6 +49,8 @@ public class TestRenderer {
     static RenderTarget outB;
 
     private static final Random RANDOM   = new Random();
+    private static PostChain postChain;
+
     public static void register(){
         LazuliClock.Cronometer cronometer = LazuliClock.newCronometer();
 
@@ -212,8 +233,17 @@ public class TestRenderer {
             // Render BufferBuilder
 
         });
-    }
 
+        LevelRenderEvents.END_MAIN.register((a) -> {
+
+            a.renderPass().close();
+
+
+            TestModShaders.TEST_PASS.uniforms.put("flash", (float) Math.sin(LazuliClock.lerpedSeconds() * 6.0) + 1f);
+
+            TestModShaders.TEST_PASS.render();
+        });
+    }
 
 
     private static Vec3 randomDir() {

@@ -4,3 +4,8 @@ accessible field com/mojang/blaze3d/systems/RenderSystem currentPipelineCache Lc
 accessible field net/minecraft/server/packs/repository/PackRepository sources Ljava/util/Set;
 mutable field net/minecraft/server/packs/repository/PackRepository sources Ljava/util/Set;
 accessible method net/minecraft/server/packs/PathPackResources topPackDir (Lnet/minecraft/server/packs/PackType;)Ljava/nio/file/Path;
+accessible field net/minecraft/client/renderer/PostChain passes Ljava/util/List;
+accessible field net/minecraft/client/renderer/GameRenderer resourcePool Lcom/mojang/blaze3d/resource/CrossFrameResourcePool;
+accessible field net/minecraft/client/renderer/PostPass customUniforms Ljava/util/Map;
+accessible field net/minecraft/client/renderer/ShaderManager postChainProjectionMatrixBuffer Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;
+accessible field net/minecraft/client/renderer/ShaderManager postChainProjection Lnet/minecraft/client/renderer/Projection;

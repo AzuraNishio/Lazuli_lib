@@ -23,7 +23,7 @@ public abstract class LazuliShaderTop<T extends LazuliShaderTop<T>> {
     protected final Identifier jsonId;
     public final VertexFormat vertexFormat;
     protected final List<String> samplers;
-    private LazuliDynamicGpuDataLayout uniformDataLayout = LazuliDynamicGpuDataLayout.empty();
+    protected LazuliDynamicGpuDataLayout uniformDataLayout = LazuliDynamicGpuDataLayout.empty();
     private DynamicGpuDataStorageMapped<LazuliDynamicGpuDataLayout.LazuliDynamicGpuData> customUniforms;
     protected boolean hasTimeUniform = false;
     protected boolean hasTicksUniform = false;
